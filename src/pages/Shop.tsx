@@ -1,90 +1,126 @@
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { categories, products } from "../data/products";
+import { Search, SlidersHorizontal } from "lucide-react";
+import { products } from "../data/products";
 import ProductCard from "../Components/ProductCard";
 
 export default function Shop() {
-  const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [sort, setSort] = useState("featured");
+
+  const categories = [
+    "All",
+    "Art",
+    "Furniture",
+    "Lighting",
+    "Decor",
+  ];
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
+    let result = products.filter((product) => {
+      const matchesSearch =
+        product.name.toLowerCase().includes(search.toLowerCase()) ||
+        product.description.toLowerCase().includes(search.toLowerCase());
+
       const matchesCategory =
-        activeCategory === "All" ||
-        product.category === activeCategory;
+        category === "All" || product.category === category;
 
-      const matchesSearch = product.name
-        .toLowerCase()
-        .includes(search.toLowerCase());
-
-      return matchesCategory && matchesSearch;
+      return matchesSearch && matchesCategory;
     });
-  }, [activeCategory, search]);
+
+    if (sort === "price-low") {
+      result = [...result].sort((a, b) => a.price - b.price);
+    } else if (sort === "price-high") {
+      result = [...result].sort((a, b) => b.price - a.price);
+    } else if (sort === "name") {
+      result = [...result].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      );
+    }
+
+    return result;
+  }, [search, category, sort]);
 
   return (
     <main className="shop-page">
-      <div className="shop-heading">
-        <p className="eyebrow">THE ONEFORALL COLLECTION</p>
-        <h1>Discover the collection.</h1>
+      <section className="shop-intro">
+        <span className="eyebrow">ONEFORALL COLLECTION</span>
+        <h1>Objects for considered spaces.</h1>
         <p>
-          Art, objects, furniture and thoughtful design for
-          spaces that tell a story.
+          A considered collection of art, furniture, lighting and
+          objects selected for the spaces we inhabit.
         </p>
-      </div>
+      </section>
 
-      <div className="shop-controls">
-        <div className="category-filters">
-          {categories.map((category) => (
+      <section className="shop-controls">
+        <div className="shop-categories">
+          {categories.map((item) => (
             <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={
-                activeCategory === category
-                  ? "filter-button active"
-                  : "filter-button"
-              }
+              key={item}
+              className={category === item ? "category-active" : ""}
+              onClick={() => setCategory(item)}
             >
-              {category}
+              {item}
             </button>
           ))}
         </div>
 
-        <label className="shop-search">
-          <Search size={17} />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search products..."
-          />
-        </label>
-      </div>
+        <div className="shop-tools">
+          <div className="shop-search">
+            <Search size={17} />
+            <input
+              type="search"
+              placeholder="Search collection..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
 
-      <p className="results-count">
-        {filteredProducts.length} products
-      </p>
+          <div className="shop-sort">
+            <SlidersHorizontal size={17} />
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              aria-label="Sort products"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-low">Price: low to high</option>
+              <option value="price-high">Price: high to low</option>
+              <option value="name">Name</option>
+            </select>
+          </div>
+        </div>
+      </section>
 
-      {filteredProducts.length > 0 ? (
-        <div className="product-grid shop-product-grid">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+      <section className="shop-results">
+        <div className="shop-results-heading">
+          <span>THE COLLECTION</span>
+          <span>{filteredProducts.length} pieces</span>
         </div>
-      ) : (
-        <div className="empty-state">
-          <h2>No products found</h2>
-          <p>Try another search or choose a different category.</p>
-          <button
-            className="primary-button"
-            onClick={() => {
-              setSearch("");
-              setActiveCategory("All");
-            }}
-          >
-            Clear filters
-          </button>
-        </div>
-      )}
+
+        {filteredProducts.length > 0 ? (
+          <div className="product-grid">
+            {filteredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <h2>No pieces found.</h2>
+            <p>Try another search or collection category.</p>
+            <button
+              className="primary-button"
+              onClick={() => {
+                setSearch("");
+                setCategory("All");
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+      </section>
     </main>
   );
 }

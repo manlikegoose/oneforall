@@ -53,9 +53,10 @@ export default function Services() {
             Tell us what you're working on and let's explore
             how ONEFORALL can help.
           </p>
-          <a href="mailto:hello@oneforall.co.ke">
-            Start an enquiry <ArrowUpRight size={18} />
-          </a>
+          <Link to="/enquiry" className="service-enquire">
+            Discuss a project <ArrowUpRight size={16} />
+          </Link>
+          <Link to="/enquiry">Book a studio consultation</Link>
           <small>
             Replace this email with your official business email
             before launch.

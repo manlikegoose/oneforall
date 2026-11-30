@@ -10,6 +10,9 @@ import Services from "./pages/Services";
 import ServiceDetails from "./pages/ServiceDetails";
 import SignUp from "./pages/SignUp";
 import SignIn from "./pages/SignIn";
+import ForgotPassword from "./pages/ForgotPassword";
+import Checkout from "./pages/CheckOut";
+import ServiceEnquiry from "./pages/ServicesEnquiry";
 
 function AppContent() {
   return (
@@ -25,6 +28,9 @@ function AppContent() {
         <Route path="/services/:id" element={<ServiceDetails />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/enquiry" element={<ServiceEnquiry />} />
 
         <Route
           path="*"
