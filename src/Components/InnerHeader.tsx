@@ -1,28 +1,41 @@
 
 import { Link } from "react-router-dom";
-import { ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { useState } from "react";
+import { Menu, X } from "lucide-react";
 
 export default function InnerHeader() {
   const { cartCount } = useCart();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="site-header">
       <Link to="/" className="logo">
-        ONEFORALL<span>.</span>
-        <small>ART · DESIGN · LIVING</small>
+        ONEFORALL
+        <small>ARCHITECTURE · INTERIORS · OBJECTS</small>
       </Link>
 
-      <nav className="nav-links inner-nav">
-        <Link to="/">Home</Link>
-        <Link to="/shop">Collections</Link>
-        <Link to="/#services">Services</Link>
+      <button
+        className="mobile-menu"
+        onClick={() => setMenuOpen(!menuOpen)}
+        aria-label="Toggle navigation"
+      >
+        {menuOpen ? <X /> : <Menu />}
+      </button>
+
+      <nav className={menuOpen ? "nav-links open" : "nav-links"}>
+        <Link to="/shop" onClick={() => setMenuOpen(false)}>
+          Shop
+        </Link>
+
+        <Link to="/signin" onClick={() => setMenuOpen(false)}>
+          Sign in
+        </Link>
+
+        <Link to="/cart" onClick={() => setMenuOpen(false)}>
+          Cart ({cartCount})
+        </Link>
       </nav>
-
-      <Link to="/cart" className="cart-nav-link">
-        <ShoppingBag size={19} />
-        <span>Bag ({cartCount})</span>
-      </Link>
     </header>
   );
 }

@@ -1,7 +1,6 @@
 
 import { Link, useParams } from "react-router-dom";
 import { ShoppingBag, ArrowLeft } from "lucide-react";
-import InnerHeader from "../Components/InnerHeader";
 import { products, formatPrice } from "../data/products";
 import { useCart } from "../context/CartContext";
 
@@ -14,7 +13,6 @@ export default function ProductDetails() {
   if (!product) {
     return (
       <div className="page-container">
-        <InnerHeader />
 
         <section className="product-not-found">
           <h1>Product not found</h1>
@@ -29,7 +27,6 @@ export default function ProductDetails() {
 
   return (
     <div className="page-container">
-      <InnerHeader />
 
       <section className="product-details">
         <Link to="/shop" className="back-to-shop">

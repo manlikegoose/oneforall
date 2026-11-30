@@ -1,103 +1,39 @@
-import React from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Menu,
-  Search,
-  ShoppingBag,
-  UserRound,
-  X,
 } from "lucide-react";
-import { useState } from "react";
+import { products } from "../data/products";
+import { Link } from "react-router-dom";
+
 
 const categories = [
   {
     name: "Art",
     description: "Artwork and creative expression",
-    image:
-      "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=900",
+    image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=900",
   },
   {
     name: "Interiors",
     description: "Furniture and considered spaces",
-    image:
-      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900",
+    image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900",
   },
   {
     name: "Architecture",
     description: "Ideas, structures and spaces",
-    image:
-      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
+    image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
   },
   {
-    name: "Materials & Finishes",
-    description: "The details that make a space",
-    image:
-      "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=900",
+    name: "Services",
+    description: "Professional design services",
+    image: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=900",
   },
 ];
 
-const products = [
-  {
-    name: "Sculptural Ceramic Vessel",
-    category: "Objects",
-    price: "KES 8,500",
-    image:
-      "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=800",
-  },
-  {
-    name: "Contemporary Lounge Chair",
-    category: "Furniture",
-    price: "KES 68,000",
-    image:
-      "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=800",
-  },
-  {
-    name: "Abstract Canvas Study",
-    category: "Art",
-    price: "KES 24,000",
-    image:
-      "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800",
-  },
-];
-
-function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  return (
-    <header className="site-header">
-      <a href="#" className="logo">
-        ONEFORALL<span>.</span>
-        <small>ART · DESIGN · LIVING</small>
-      </a>
-
-      <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-        <a href="#collections" onClick={() => setMenuOpen(false)}>Collections</a>
-        <a href="#shop" onClick={() => setMenuOpen(false)}>Shop</a>
-        <a href="#services" onClick={() => setMenuOpen(false)}>Services</a>
-        <a href="#about" onClick={() => setMenuOpen(false)}>Our story</a>
-      </nav>
-
-      <div className="header-actions">
-        <button aria-label="Search"><Search size={19} /></button>
-        <button aria-label="Account"><UserRound size={19} /></button>
-        <button aria-label="Shopping bag"><ShoppingBag size={19} /></button>
-        <button
-          className="mobile-menu"
-          aria-label="Toggle menu"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          {menuOpen ? <X /> : <Menu />}
-        </button>
-      </div>
-    </header>
-  );
-}
 
 function Home() {
   return (
     <>
-      <Header />
+      
 
       <main>
         <section className="hero">
@@ -203,9 +139,9 @@ function Home() {
               From early ideas to considered design decisions,
               let's help bring your vision into focus.
             </p>
-            <a href="mailto:hello@oneforall.co.ke" className="primary-button">
-              Explore consultations <ArrowRight size={17} />
-            </a>
+            <Link to="/services" className="primary-button">
+              Explore services <ArrowRight size={17} />
+            </Link>
           </div>
         </section>
 

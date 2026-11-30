@@ -2,7 +2,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Send } from "lucide-react";
-import InnerHeader from "../Components/InnerHeader";
 import { services } from "../data/services";
 
 export default function ServiceDetails() {
@@ -17,7 +16,6 @@ export default function ServiceDetails() {
   if (!service) {
     return (
       <div className="page-container">
-        <InnerHeader />
         <section className="service-not-found">
           <h1>Service not found</h1>
           <Link to="/services">Back to Services</Link>
@@ -33,7 +31,6 @@ export default function ServiceDetails() {
 
   return (
     <div className="page-container">
-      <InnerHeader />
 
       <section className="service-details-page">
         <Link to="/services" className="back-to-shop">

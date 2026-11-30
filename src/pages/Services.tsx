@@ -1,13 +1,11 @@
 
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import InnerHeader from "../Components/InnerHeader";
 import { services } from "../data/services";
 
 export default function Services() {
   return (
     <div className="page-container">
-      <InnerHeader />
 
       <section className="services-page">
         <div className="services-intro">

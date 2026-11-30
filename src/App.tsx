@@ -8,6 +8,8 @@ import ProductDetails from "./pages/ProductDetails";
 import Cart from "./pages/Cart";
 import Services from "./pages/Services";
 import ServiceDetails from "./pages/ServiceDetails";
+import SignUp from "./pages/SignUp";
+import SignIn from "./pages/SignIn";
 
 function AppContent() {
   return (
@@ -21,6 +23,8 @@ function AppContent() {
         <Route path="/cart" element={<Cart />} />
         <Route path="/services" element={<Services />} />
         <Route path="/services/:id" element={<ServiceDetails />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/signin" element={<SignIn />} />
 
         <Route
           path="*"
