@@ -7,6 +7,9 @@ import helmet from "helmet";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { Pool } from "pg";
+import productRoutes from "./routes/products.routes.js";
+import productImageRoutes from "./routes/product-images.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
 
 import { prisma } from "./lib/prisma.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -86,6 +89,11 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/admin/products", productRoutes);
+app.use("/api/admin/product-images", productImageRoutes);
+app.use("/api/admin", adminRoutes);
+
 
 app.use(
   (
@@ -94,6 +102,20 @@ app.use(
     res: express.Response,
     _next: express.NextFunction
   ) => {
+    if (error instanceof Error && error.name === "MulterError") {
+      res.status(400).json({
+        message: "Image upload rejected. Check the file count and size limits.",
+      });
+      return;
+    }
+
+    if (error instanceof Error && error.message.includes("Only JPEG")) {
+      res.status(400).json({
+        message: error.message,
+      });
+      return;
+    }
+
     console.error("API error:", error);
 
     res.status(500).json({
