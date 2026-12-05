@@ -1,81 +1,117 @@
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth`;
 
 export default function SignIn() {
+  const navigate = useNavigate();
+  const { refreshUser } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError("");
+    setLoading(true);
 
-    setMessage(
-      "Your sign-in form is ready. Secure authentication will be connected next."
-    );
+    try {
+      const response = await fetch(`${API}/login`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Sign in failed.");
+      }
+
+      const sessionResponse = await fetch(`${API}/me`, {
+        credentials: "include",
+      });
+
+      const sessionData = await sessionResponse.json();
+
+      if (!sessionResponse.ok) {
+        throw new Error("Your session could not be verified.");
+      }
+
+      await refreshUser();
+
+      const user = sessionData.user ?? sessionData;
+
+      navigate(user.role === "ADMIN" ? "/admin" : "/", {
+        replace: true,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sign in.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="auth-page">
-      <section className="auth-panel">
-        <span className="eyebrow">WELCOME BACK</span>
-
-        <h1>Sign in.</h1>
-
-        <p className="auth-intro">
-          Welcome back to ONEFORALL. Sign in to view your
-          orders, enquiries and consultations.
+      <section className="auth-card">
+        <p className="auth-eyebrow">ONEFORALL · YOUR ACCOUNT</p>
+        <h1>Welcome back.</h1>
+        <p className="auth-description">
+          Sign in to continue to your account.
         </p>
 
+        {error && <p className="auth-error" role="alert">{error}</p>}
+
         <form className="auth-form" onSubmit={handleSubmit}>
-          <label htmlFor="signin-email">Email address</label>
-          <input
-            id="signin-email"
-            type="email"
-            placeholder="you@example.com"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
+          <label>
+            Email address
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              required
+            />
+          </label>
 
-          <label htmlFor="signin-password">Password</label>
-          <input
-            id="signin-password"
-            type="password"
-            placeholder="Your password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
 
-          <div className="auth-forgot">
-            <Link to="/forgot-password">Forgot password?</Link>
-          </div>
-
-          {message && (
-            <p className="auth-message" role="status">
-              {message}
-            </p>
-          )}
-
-          <button type="submit" className="auth-submit">
-            Sign in <ArrowRight size={17} />
+          <button type="submit" className="auth-submit" disabled={loading}>
+            {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        <p className="auth-switch">
-          New to ONEFORALL?{" "}
-          <Link to="/signup">Create an account</Link>
+        <p className="auth-footer">
+          <Link to="/forgot-password">Forgot your password?</Link>
+        </p>
+
+        <p className="auth-footer">
+          New to ONEFORALL? <Link to="/signup">Create an account</Link>
         </p>
       </section>
 
       <aside className="auth-image signin-image">
         <div>
-          <span>ONEFORALL — NAIROBI</span>
-          <h2>A considered approach to living.</h2>
+          <span>ONEFORALL · NAIROBI</span>
+          <h2>Space, light, and the materials we keep.</h2>
         </div>
       </aside>
     </main>

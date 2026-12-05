@@ -10,9 +10,21 @@ import { Pool } from "pg";
 import productRoutes from "./routes/products.routes.js";
 import productImageRoutes from "./routes/product-images.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
-
+import accountRoutes from "./routes/account.routes.js";
+import adminOrderRoutes from "./routes/admin-orders.routes.js";
 import { prisma } from "./lib/prisma.js";
 import authRoutes from "./routes/auth.routes.js";
+import adminBookingRoutes from "./routes/admin-bookings.routes.js";
+import adminCustomerRoutes from "./routes/admin-customers.routes.js";
+import adminSettingsRoutes from "./routes/admin-settings.routes.js";
+import publicProductRoutes from "./routes/public-products.routes.js";
+import checkoutRoutes from "./routes/checkout.routes.js";
+import mpesaCallbackRoutes from "./routes/mpesa-callback.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
+import paymentStatusRoutes from "./routes/payment-status.routes.js";
+
+
+
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -93,7 +105,19 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/admin/products", productRoutes);
 app.use("/api/admin/product-images", productImageRoutes);
 app.use("/api/admin", adminRoutes);
-
+app.use("/api/account", accountRoutes);
+app.use("/api/admin/orders", adminOrderRoutes);
+app.use("/api/admin/bookings", adminBookingRoutes);
+app.use("/api/admin/customers", adminCustomerRoutes);
+app.use("/api/admin/settings", adminSettingsRoutes);
+app.use("/api/products", publicProductRoutes);
+app.use("/api/checkout", checkoutRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/payments", mpesaCallbackRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/payments", mpesaCallbackRoutes);
+app.use("/api/payment-status", paymentStatusRoutes);
 
 app.use(
   (

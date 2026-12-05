@@ -1,51 +1,82 @@
 
 import { Link } from "react-router-dom";
-import { ShoppingBag } from "lucide-react";
+import { useCart } from "../context/CartContext";
 import type { Product } from "../data/products";
 import { formatPrice } from "../data/products";
-import { useCart } from "../context/CartContext";
 
-interface ProductCardProps {
+type Props = {
   product: Product;
-}
+};
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product }: Props) {
   const { addToCart } = useCart();
 
   return (
-    <article className="product-card">
+    <article
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        minWidth: 0,
+        color: "#25231f",
+      }}
+    >
       <Link
         to={`/product/${product.id}`}
-        className="product-image-link"
+        style={{ color: "inherit", textDecoration: "none" }}
       >
-        <div className="product-image">
-          <img src={product.image} alt={product.name} />
+        <div
+          style={{
+            width: "100%",
+            aspectRatio: "4 / 5",
+            background: "#eeeae3",
+            overflow: "hidden",
+          }}
+        >
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              loading="lazy"
+              style={{
+                display: "block",
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+              }}
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
+          ) : (
+            <div style={{ padding: 20 }}>Image coming soon</div>
+          )}
+        </div>
+
+        <div style={{ paddingTop: 14 }}>
+          <p style={{ margin: "0 0 6px", fontSize: 12, color: "#777" }}>
+            {product.category}
+          </p>
+          <h3 style={{ margin: "0 0 8px", fontSize: 17 }}>
+            {product.name}
+          </h3>
+          <p style={{ margin: 0 }}>{formatPrice(product.price)}</p>
         </div>
       </Link>
 
-      <div className="product-card-info">
-        <span className="product-category">
-          {product.category}
-        </span>
-
-        <Link to={`/product/${product.id}`}>
-          <h3>{product.name}</h3>
-        </Link>
-
-        <div className="product-card-bottom">
-          <strong>{formatPrice(product.price)}</strong>
-
-          <button
-            type="button"
-            className="add-to-cart-button"
-            onClick={() => addToCart(product)}
-            aria-label={`Add ${product.name} to cart`}
-          >
-            <ShoppingBag size={18} />
-            Add
-          </button>
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={() => addToCart(product)}
+        style={{
+          marginTop: 14,
+          padding: "12px 16px",
+          background: "#25231f",
+          color: "#fff",
+          border: 0,
+          cursor: "pointer",
+        }}
+      >
+        Add to cart
+      </button>
     </article>
   );
 }

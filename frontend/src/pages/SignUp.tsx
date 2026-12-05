@@ -1,119 +1,149 @@
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth`;
 
 export default function SignUp() {
+  const navigate = useNavigate();
+  const { refreshUser } = useAuth();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage("");
-
-    if (password.length < 8) {
-      setMessage("Your password must be at least 8 characters.");
-      return;
-    }
+    setError("");
 
     if (password !== confirmPassword) {
-      setMessage("Your passwords do not match.");
+      setError("Your passwords do not match.");
       return;
     }
 
-    setMessage(
-      "Your details are ready. Account creation will be enabled when secure authentication is connected."
-    );
+    if (password.length < 8) {
+      setError("Your password must contain at least 8 characters.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API}/register`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim() || undefined,
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Account registration failed.");
+      }
+
+      await refreshUser();
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to create your account."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="auth-page">
-      <section className="auth-panel">
-        <span className="eyebrow">JOIN ONEFORALL</span>
-
-        <h1>Create your account.</h1>
-
-        <p className="auth-intro">
-          Create an account to keep track of your orders,
-          enquiries and design consultations.
+      <section className="auth-card">
+        <p className="auth-eyebrow">ONEFORALL · YOUR ACCOUNT</p>
+        <h1>Create an account.</h1>
+        <p className="auth-description">
+          Join ONEFORALL and explore the collection.
         </p>
 
+        {error && <p className="auth-error" role="alert">{error}</p>}
+
         <form className="auth-form" onSubmit={handleSubmit}>
-          <label htmlFor="signup-name">Full name</label>
-          <input
-            id="signup-name"
-            type="text"
-            placeholder="Your full name"
-            autoComplete="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
-
-          <label htmlFor="signup-email">Email address</label>
-          <input
-            id="signup-email"
-            type="email"
-            placeholder="you@example.com"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-
-          <label htmlFor="signup-password">Password</label>
-          <input
-            id="signup-password"
-            type="password"
-            placeholder="At least 8 characters"
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            minLength={8}
-            required
-          />
-
-          <label htmlFor="signup-confirm-password">
-            Confirm password
+          <label>
+            Full name
+            <input
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="name"
+              required
+            />
           </label>
-          <input
-            id="signup-confirm-password"
-            type="password"
-            placeholder="Enter your password again"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            required
-          />
 
-          {message && (
-            <p className="auth-message" role="status">
-              {message}
-            </p>
-          )}
+          <label>
+            Email address
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              required
+            />
+          </label>
 
-          <button type="submit" className="auth-submit">
-            Create account <ArrowRight size={17} />
+          <label>
+            Phone number (optional)
+            <input
+              type="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              autoComplete="tel"
+            />
+          </label>
+
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+          </label>
+
+          <label>
+            Confirm password
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+          </label>
+
+          <button type="submit" className="auth-submit" disabled={loading}>
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 
-        <p className="auth-switch">
-          Already have an account?{" "}
-          <Link to="/signin">Sign in</Link>
-        </p>
-
-        <p className="auth-legal">
-          By creating an account, you agree to our terms
-          and privacy policy.
+        <p className="auth-footer">
+          Already have an account? <Link to="/signin">Sign in</Link>
         </p>
       </section>
 
       <aside className="auth-image signup-image">
         <div>
-          <span>ONEFORALL — NAIROBI</span>
+          <span>ONEFORALL · THE ATELIER</span>
           <h2>Thoughtful spaces begin here.</h2>
         </div>
       </aside>

@@ -4,11 +4,12 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { requireAdmin } from "../middleware/auth.js";
 
+
 const router = Router();
 
 router.use(requireAdmin);
 
-// GET all products, including drafts and archived products
+// GET ALL PRODUCTS
 router.get("/", async (_req, res, next) => {
   try {
     const products = await prisma.product.findMany({
@@ -28,7 +29,32 @@ router.get("/", async (_req, res, next) => {
   }
 });
 
-// CREATE a product
+// GET ONE PRODUCT — used by the Edit page
+router.get("/:id", async (req, res, next) => {
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id },
+      include: {
+        discipline: true,
+        category: true,
+        images: {
+          orderBy: { position: "asc" },
+        },
+      },
+    });
+
+    if (!product) {
+      res.status(404).json({ message: "Product not found." });
+      return;
+    }
+
+    res.json({ product });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// CREATE PRODUCT
 router.post("/", async (req, res, next) => {
   try {
     const {
@@ -39,61 +65,78 @@ router.post("/", async (req, res, next) => {
       stock,
       disciplineId,
       categoryId,
+      featured,
       status,
     } = req.body;
 
     if (
       typeof name !== "string" ||
+      !name.trim() ||
       typeof slug !== "string" ||
+      !slug.trim() ||
       typeof description !== "string" ||
-      typeof price !== "number" ||
-      !Number.isFinite(price) ||
-      typeof stock !== "number" ||
-      !Number.isInteger(stock) ||
-      typeof disciplineId !== "string" ||
-      typeof categoryId !== "string"
+      !description.trim()
     ) {
-      res.status(400).json({
-        message: "Please provide valid product details.",
-      });
+      res.status(400).json({ message: "Name, slug and description are required." });
       return;
     }
+
+    const parsedPrice = Number(price);
+    const parsedStock = Number(stock ?? 0);
 
     if (
-      name.trim().length < 2 ||
-      name.trim().length > 150 ||
-      slug.trim().length < 2 ||
-      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim()) ||
-      description.trim().length < 1 ||
-      price <= 0 ||
-      price > 100000000 ||
-      stock < 0 ||
-      stock > 1000000
+      !Number.isFinite(parsedPrice) ||
+      parsedPrice < 0 ||
+      !Number.isSafeInteger(parsedStock) ||
+      parsedStock < 0
     ) {
-      res.status(400).json({
-        message: "One or more product fields are outside the allowed limits.",
-      });
+      res.status(400).json({ message: "Invalid price or stock." });
       return;
     }
 
-    const productStatus =
-      status === undefined ? "DRAFT" : status;
+    if (typeof disciplineId !== "string") {
+      res.status(400).json({ message: "A valid discipline is required." });
+      return;
+    }
 
-    if (!["DRAFT", "PUBLISHED", "ARCHIVED"].includes(productStatus)) {
+    const validStatuses = ["DRAFT", "PUBLISHED", "ARCHIVED"];
+
+    if (status !== undefined && !validStatuses.includes(status)) {
       res.status(400).json({ message: "Invalid product status." });
       return;
     }
 
-    const [discipline, category] = await Promise.all([
-      prisma.discipline.findUnique({ where: { id: disciplineId } }),
-      prisma.category.findUnique({ where: { id: categoryId } }),
-    ]);
-
-    if (!discipline || !category || category.disciplineId !== disciplineId) {
-      res.status(400).json({
-        message: "The selected discipline and category are invalid.",
-      });
+    if (featured !== undefined && typeof featured !== "boolean") {
+      res.status(400).json({ message: "Featured must be true or false." });
       return;
+    }
+
+    const discipline = await prisma.discipline.findUnique({
+      where: { id: disciplineId },
+    });
+
+    if (!discipline) {
+      res.status(400).json({ message: "Discipline not found." });
+      return;
+    }
+
+    if (categoryId !== undefined && categoryId !== null && typeof categoryId !== "string") {
+      res.status(400).json({ message: "Invalid category." });
+      return;
+    }
+
+    if (categoryId) {
+      const category = await prisma.category.findFirst({
+        where: {
+          id: categoryId,
+          disciplineId,
+        },
+      });
+
+      if (!category) {
+        res.status(400).json({ message: "Category does not belong to this discipline." });
+        return;
+      }
     }
 
     const product = await prisma.product.create({
@@ -101,11 +144,12 @@ router.post("/", async (req, res, next) => {
         name: name.trim(),
         slug: slug.trim(),
         description: description.trim(),
-        price: new Prisma.Decimal(price),
-        stock,
+        price: new Prisma.Decimal(parsedPrice),
+        stock: parsedStock,
         disciplineId,
-        categoryId,
-        status: productStatus,
+        categoryId: categoryId || null,
+        featured: featured ?? false,
+        status: status ?? "DRAFT",
       },
       include: {
         discipline: true,
@@ -114,26 +158,13 @@ router.post("/", async (req, res, next) => {
       },
     });
 
-    res.status(201).json({
-      message: "Product created successfully.",
-      product,
-    });
+    res.status(201).json({ product });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      res.status(409).json({
-        message: "A product with this slug already exists.",
-      });
-      return;
-    }
-
     next(error);
   }
 });
 
-// UPDATE a product
+// UPDATE PRODUCT
 router.patch("/:id", async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -145,6 +176,7 @@ router.patch("/:id", async (req, res, next) => {
       stock,
       disciplineId,
       categoryId,
+      featured,
       status,
     } = req.body;
 
@@ -160,7 +192,7 @@ router.patch("/:id", async (req, res, next) => {
     const data: Prisma.ProductUpdateInput = {};
 
     if (name !== undefined) {
-      if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 150) {
+      if (typeof name !== "string" || !name.trim()) {
         res.status(400).json({ message: "Invalid product name." });
         return;
       }
@@ -168,10 +200,7 @@ router.patch("/:id", async (req, res, next) => {
     }
 
     if (slug !== undefined) {
-      if (
-        typeof slug !== "string" ||
-        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim())
-      ) {
+      if (typeof slug !== "string" || !slug.trim()) {
         res.status(400).json({ message: "Invalid product slug." });
         return;
       }
@@ -187,54 +216,79 @@ router.patch("/:id", async (req, res, next) => {
     }
 
     if (price !== undefined) {
-      if (typeof price !== "number" || !Number.isFinite(price) || price <= 0 || price > 100000000) {
-        res.status(400).json({ message: "Invalid product price." });
+      const parsedPrice = Number(price);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        res.status(400).json({ message: "Invalid price." });
         return;
       }
-      data.price = new Prisma.Decimal(price);
+      data.price = new Prisma.Decimal(parsedPrice);
     }
 
     if (stock !== undefined) {
-      if (!Number.isInteger(stock) || stock < 0 || stock > 1000000) {
-        res.status(400).json({ message: "Invalid stock quantity." });
+      if (!Number.isSafeInteger(stock) || stock < 0) {
+        res.status(400).json({ message: "Invalid stock." });
         return;
       }
       data.stock = stock;
     }
 
+    if (featured !== undefined) {
+      if (typeof featured !== "boolean") {
+        res.status(400).json({ message: "Invalid featured value." });
+        return;
+      }
+      data.featured = featured;
+    }
+
     if (status !== undefined) {
       if (!["DRAFT", "PUBLISHED", "ARCHIVED"].includes(status)) {
-        res.status(400).json({ message: "Invalid product status." });
+        res.status(400).json({ message: "Invalid status." });
         return;
       }
       data.status = status;
     }
 
     const nextDisciplineId = disciplineId ?? existing.disciplineId;
-    const nextCategoryId = categoryId ?? existing.categoryId;
+    const nextCategoryId =
+      categoryId === undefined ? existing.categoryId : categoryId;
 
-    if (disciplineId !== undefined || categoryId !== undefined) {
-      if (
-        typeof nextDisciplineId !== "string" ||
-        typeof nextCategoryId !== "string"
-      ) {
-        res.status(400).json({ message: "Invalid discipline or category." });
-        return;
-      }
-
-      const [discipline, category] = await Promise.all([
-        prisma.discipline.findUnique({ where: { id: nextDisciplineId } }),
-        prisma.category.findUnique({ where: { id: nextCategoryId } }),
-      ]);
-
-      if (!discipline || !category || category.disciplineId !== nextDisciplineId) {
-        res.status(400).json({ message: "Invalid discipline and category combination." });
-        return;
-      }
-
-      data.discipline = { connect: { id: nextDisciplineId } };
-      data.category = { connect: { id: nextCategoryId } };
+    if (disciplineId !== undefined && typeof disciplineId !== "string") {
+      res.status(400).json({ message: "Invalid discipline." });
+      return;
     }
+
+    const discipline = await prisma.discipline.findUnique({
+      where: { id: nextDisciplineId },
+    });
+
+    if (!discipline) {
+      res.status(400).json({ message: "Discipline not found." });
+      return;
+    }
+
+    if (nextCategoryId !== null) {
+      if (typeof nextCategoryId !== "string") {
+        res.status(400).json({ message: "Invalid category." });
+        return;
+      }
+
+      const category = await prisma.category.findFirst({
+        where: {
+          id: nextCategoryId,
+          disciplineId: nextDisciplineId,
+        },
+      });
+
+      if (!category) {
+        res.status(400).json({ message: "Category does not belong to this discipline." });
+        return;
+      }
+    }
+
+    data.discipline = { connect: { id: nextDisciplineId } };
+    data.category = nextCategoryId
+      ? { connect: { id: nextCategoryId } }
+      : { disconnect: true };
 
     const product = await prisma.product.update({
       where: { id },
@@ -242,41 +296,38 @@ router.patch("/:id", async (req, res, next) => {
       include: {
         discipline: true,
         category: true,
-        images: true,
+        images: { orderBy: { position: "asc" } },
       },
     });
 
-    res.json({
-      message: "Product updated successfully.",
-      product,
-    });
+    res.json({ product });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      res.status(409).json({
-        message: "A product with this slug already exists.",
-      });
-      return;
-    }
-
     next(error);
   }
 });
 
-// DELETE a product
+// DELETE PRODUCT
 router.delete("/:id", async (req, res, next) => {
   try {
     const { id } = req.params;
 
     const product = await prisma.product.findUnique({
       where: { id },
-      select: { id: true },
+      include: {
+  images: true,
+  orderItems: true,
+},
     });
 
     if (!product) {
       res.status(404).json({ message: "Product not found." });
+      return;
+    }
+
+    if (product.orderItems.length > 0) {
+      res.status(409).json({
+        message: "This product has order history. Archive it instead.",
+      });
       return;
     }
 

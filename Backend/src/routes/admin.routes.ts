@@ -7,7 +7,7 @@ const router = Router();
 
 router.use(requireAdmin);
 
-// ADMIN ACCESS CHECK
+// ADMIN STATUS
 router.get("/status", (_req, res) => {
   res.json({
     message: "Administrator access granted.",
@@ -15,7 +15,7 @@ router.get("/status", (_req, res) => {
   });
 });
 
-// ADMIN DASHBOARD OVERVIEW
+// DASHBOARD OVERVIEW
 router.get("/overview", async (_req, res, next) => {
   try {
     const [
@@ -49,6 +49,32 @@ router.get("/overview", async (_req, res, next) => {
         bookings: totalBookings,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET DISCIPLINES
+router.get("/disciplines", async (_req, res, next) => {
+  try {
+    const disciplines = await prisma.discipline.findMany({
+      orderBy: { name: "asc" },
+    });
+
+    res.json({ disciplines });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET CATEGORIES
+router.get("/categories", async (_req, res, next) => {
+  try {
+    const categories = await prisma.category.findMany({
+      orderBy: { name: "asc" },
+    });
+
+    res.json({ categories });
   } catch (error) {
     next(error);
   }

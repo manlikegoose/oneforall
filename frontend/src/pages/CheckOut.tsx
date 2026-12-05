@@ -1,28 +1,178 @@
-
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Lock, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../data/products";
+import { useNavigate } from "react-router-dom";
 
-export default function Checkout() {
-  const { cart, subtotal } = useCart();
-  const [customerName, setCustomerName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [city, setCity] = useState("Nairobi");
-  const [message, setMessage] = useState("");
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
 
-    setMessage(
-      "Checkout preview complete. Order creation and M-Pesa payments will be enabled when the backend is connected."
-    );
+type ApiResponse = {
+  message?: string;
+  order?: { id?: string };
+  id?: string;
+  customerMessage?: string;
+  orderId?: string;
+  orderNumber?: string;
+  orderStatus?: string;
+  paymentStatus?: string;
+  amount?: string;
+};
+
+async function readResponse(response: Response): Promise<ApiResponse> {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.message || `Request failed (${response.status}).`);
   }
 
-  if (cart.length === 0) {
+  return data;
+}
+
+export default function Checkout() {
+  const { cart, subtotal, clearCart } = useCart();
+  const navigate = useNavigate();
+
+  const [phone, setPhone] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [orderId, setOrderId] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
+  const [orderStatus, setOrderStatus] = useState("");
+  const [paymentAttempted, setPaymentAttempted] = useState(false);
+
+  const pollingRef = useRef(false);
+
+  useEffect(() => {
+    if (!orderId || !paymentAttempted) return;
+
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const checkStatus = async () => {
+      if (!active || pollingRef.current) return;
+
+      pollingRef.current = true;
+
+      try {
+        const response = await fetch(
+          `${API}/payment-status/${encodeURIComponent(orderId)}`,
+          { credentials: "include" },
+        );
+
+        const data = await readResponse(response);
+
+        if (!active) return;
+
+        setPaymentStatus(data.paymentStatus || "PENDING");
+        setOrderStatus(data.orderStatus || "PENDING");
+        setOrderNumber(data.orderNumber || "");
+
+        if (data.paymentStatus === "SUCCESSFUL") {
+          setMessage("Payment confirmed. Your order is being prepared.");
+          clearCart();
+          return;
+        }
+        if (data.paymentStatus === "SUCCESSFUL") {
+          setMessage("Payment confirmed. Your order is complete.");
+          clearCart();
+
+          navigate(`/order-confirmation/${encodeURIComponent(orderId)}`, {
+            replace: true,
+          });
+
+          return;
+        }
+      } catch (err) {
+        if (active) {
+          console.error("Payment status check failed:", err);
+        }
+      } finally {
+        pollingRef.current = false;
+      }
+
+      if (active) {
+        timer = setTimeout(checkStatus, 4000);
+      }
+    };
+
+    checkStatus();
+
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [orderId, paymentAttempted, clearCart]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (loading || paymentAttempted) return;
+
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const orderResponse = await fetch(`${API}/checkout`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: cart.map((item) => ({
+            productId: item.product.id,
+            quantity: item.quantity,
+          })),
+        }),
+      });
+
+      const orderData = await readResponse(orderResponse);
+      const newOrderId = orderData.order?.id || orderData.id;
+
+      if (!newOrderId) {
+        throw new Error("The server did not return an order ID.");
+      }
+
+      setOrderId(newOrderId);
+      setPaymentAttempted(true);
+      setPaymentStatus("PENDING");
+      setMessage("Requesting your M-Pesa payment prompt...");
+
+      const paymentResponse = await fetch(`${API}/payments/stk-push`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: newOrderId,
+          phone,
+        }),
+      });
+
+      const paymentData = await readResponse(paymentResponse);
+
+      setMessage(
+        paymentData.customerMessage ||
+          paymentData.message ||
+          "Payment prompt sent. Check your phone.",
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Checkout could not be completed.",
+      );
+
+      // If the order was created, do not allow another order submission.
+      if (orderId) {
+        setPaymentAttempted(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (cart.length === 0 && !orderId) {
     return (
       <main className="checkout-empty">
         <ShoppingBag size={35} />
@@ -39,113 +189,100 @@ export default function Checkout() {
     <main className="checkout-page">
       <div className="checkout-heading">
         <span className="eyebrow">ONEFORALL · YOUR ORDER</span>
-        <h1>Complete your order.</h1>
+        <h1>{orderId ? "Your payment." : "Complete your order."}</h1>
         <p>A considered selection, prepared for your space.</p>
       </div>
 
       <div className="checkout-layout">
         <section className="checkout-form-section">
-          <form onSubmit={handleSubmit}>
-            <div className="checkout-section-heading">
-              <span>01</span>
-              <h2>Contact information</h2>
-            </div>
-
-            <div className="checkout-fields">
-              <label>
-                Full name
-                <input
-                  value={customerName}
-                  onChange={(event) => setCustomerName(event.target.value)}
-                  placeholder="Your full name"
-                  required
-                />
-              </label>
-
-              <label>
-                Email address
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  required
-                />
-              </label>
-
-              <label>
-                Phone number
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  placeholder="+254 7XX XXX XXX"
-                  required
-                />
-              </label>
-            </div>
-
-            <div className="checkout-section-heading">
-              <span>02</span>
-              <h2>Delivery information</h2>
-            </div>
-
-            <div className="checkout-fields">
-              <label>
-                Delivery address
-                <textarea
-                  value={address}
-                  onChange={(event) => setAddress(event.target.value)}
-                  placeholder="Building, street and area"
-                  rows={3}
-                  required
-                />
-              </label>
-
-              <label>
-                City
-                <input
-                  value={city}
-                  onChange={(event) => setCity(event.target.value)}
-                  required
-                />
-              </label>
-            </div>
-
-            <div className="checkout-section-heading">
-              <span>03</span>
-              <h2>Payment method</h2>
-            </div>
-
-            <div className="payment-option">
-              <div className="payment-option-icon">M</div>
-              <div>
-                <strong>M-Pesa</strong>
-                <p>Mobile money payment</p>
+          {!orderId ? (
+            <form onSubmit={handleSubmit}>
+              <div className="checkout-section-heading">
+                <span>01</span>
+                <h2>M-Pesa information</h2>
               </div>
-              <span className="payment-selected">Selected</span>
-            </div>
 
-            <p className="checkout-payment-note">
-              You will be able to complete payment securely through
-              M-Pesa once ONEFORALL's payment service is connected.
-            </p>
+              <div className="checkout-fields">
+                <label>
+                  M-Pesa phone number
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="07XX XXX XXX"
+                    required
+                    disabled={loading}
+                  />
+                </label>
+              </div>
 
-            <button type="submit" className="checkout-submit">
-              Continue to order review
-            </button>
+              <div className="checkout-section-heading">
+                <span>02</span>
+                <h2>Payment method</h2>
+              </div>
 
-            {message && (
-              <p className="checkout-message" role="status">
-                {message}
+              <div className="payment-option">
+                <div className="payment-option-icon">M</div>
+                <div>
+                  <strong>M-Pesa</strong>
+                  <p>Mobile money payment</p>
+                </div>
+                <span className="payment-selected">Selected</span>
+              </div>
+
+              <p className="checkout-payment-note">
+                An M-Pesa payment prompt will be sent to your phone. Follow the
+                instructions on your device.
               </p>
-            )}
 
-            <p className="checkout-security">
-              <Lock size={14} />
-              Secure checkout will be enabled with the backend.
+              <button
+                type="submit"
+                className="checkout-submit"
+                disabled={loading || paymentAttempted}
+              >
+                {loading ? "Processing..." : "Place order & pay"}
+              </button>
+            </form>
+          ) : (
+            <div className="checkout-message" role="status">
+              <h2>Payment status</h2>
+              <p>
+                <strong>{paymentStatus || "PENDING"}</strong>
+              </p>
+              <p>{message}</p>
+
+              {orderNumber && <p>Order: {orderNumber}</p>}
+
+              {paymentStatus === "PENDING" && (
+                <p>Waiting for payment confirmation. Keep this page open.</p>
+              )}
+
+              {paymentStatus === "SUCCESSFUL" && (
+                <p>Your payment has been confirmed by ONEFORALL.</p>
+              )}
+
+              {paymentStatus === "FAILED" && (
+                <p>Your order needs attention. Please contact the studio.</p>
+              )}
+
+              {orderStatus && <p>Order status: {orderStatus}</p>}
+
+              <Link to="/account" className="checkout-back">
+                View your account
+              </Link>
+            </div>
+          )}
+
+          {error && (
+            <p className="checkout-message" role="alert">
+              {error}
             </p>
-          </form>
+          )}
+
+          <p className="checkout-security">
+            <Lock size={14} />
+            Payment status is retrieved securely from the backend.
+          </p>
         </section>
 
         <aside className="checkout-summary">
@@ -155,10 +292,7 @@ export default function Checkout() {
           <div className="checkout-items">
             {cart.map((item) => (
               <div className="checkout-item" key={item.product.id}>
-                <img
-                  src={item.product.image}
-                  alt={item.product.name}
-                />
+                <img src={item.product.image} alt={item.product.name} />
                 <div className="checkout-item-info">
                   <strong>{item.product.name}</strong>
                   <span>Quantity: {item.quantity}</span>
@@ -173,19 +307,13 @@ export default function Checkout() {
             <span>{formatPrice(subtotal)}</span>
           </div>
 
-          <div className="checkout-total-row">
-            <span>Delivery</span>
-            <span>Calculated later</span>
-          </div>
-
           <div className="checkout-grand-total">
-            <span>Order subtotal</span>
+            <span>Estimated subtotal</span>
             <strong>{formatPrice(subtotal)}</strong>
           </div>
 
           <p className="checkout-summary-note">
-            Delivery charges and final order details will be confirmed
-            by the studio.
+            Final prices and stock are verified by the server.
           </p>
 
           <Link to="/cart" className="checkout-back">
