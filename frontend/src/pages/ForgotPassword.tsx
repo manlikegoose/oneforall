@@ -3,21 +3,44 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth`;
+
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [resetUrl, setResetUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setMessage("");
+    setResetUrl("");
+    setError("");
+    setLoading(true);
 
-    if (!email.trim()) {
-      setMessage("Please enter your email address.");
-      return;
+    try {
+      const response = await fetch(`${API}/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to request password recovery.");
+      }
+
+      setMessage(data.message);
+      setResetUrl(data.developmentResetUrl || "");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to connect to the server."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    setMessage(
-      "Password recovery will be available once secure account services are connected."
-    );
   }
 
   return (
@@ -28,7 +51,7 @@ export default function ForgotPassword() {
           <h1>Find your way back.</h1>
           <p>
             Enter the email address associated with your ONEFORALL account.
-            We'll enable password recovery when account services are connected.
+            We'll help you reset your password.
           </p>
         </div>
 
@@ -40,17 +63,28 @@ export default function ForgotPassword() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
+            autoComplete="email"
             required
           />
 
-          <button type="submit" className="auth-submit">
-            Continue <ArrowRight size={17} />
+          <button type="submit" className="auth-submit" disabled={loading}>
+            {loading ? "Requesting..." : "Continue"}
+            {!loading && <ArrowRight size={17} />}
           </button>
 
+          {error && (
+            <p className="auth-error" role="alert">{error}</p>
+          )}
+
           {message && (
-            <p className="auth-message" role="status">
-              {message}
-            </p>
+            <p className="auth-message" role="status">{message}</p>
+          )}
+
+          {resetUrl && (
+            <div className="auth-message">
+              <p>Local development reset link:</p>
+              <a href={resetUrl}>Continue to reset your password</a>
+            </div>
           )}
 
           <p className="auth-switch">
@@ -67,7 +101,10 @@ export default function ForgotPassword() {
         </p>
       </section>
 
-      <div className="auth-image signin-image" aria-label="Interior design photograph" />
+      <div
+        className="auth-image signin-image"
+        aria-label="Interior design photograph"
+      />
     </main>
   );
 }
