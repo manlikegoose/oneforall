@@ -40,6 +40,9 @@ type Order = {
 type Booking = {
   id: string;
   status: string;
+  startsAt: string;
+  endsAt: string;
+  notes: string | null;
   createdAt: string;
 };
 
@@ -49,6 +52,19 @@ function money(value: string | number) {
 
 function statusLabel(status: string) {
   return status.replaceAll("_", " ").toLowerCase();
+}
+
+function formatAppointment(value: string) {
+  return new Date(value).toLocaleString("en-KE", {
+    timeZone: "Africa/Nairobi",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 }
 
 export default function Account() {
@@ -231,8 +247,21 @@ export default function Account() {
                   Booking {booking.id.slice(-8).toUpperCase()}
                 </strong>
                 <span>{statusLabel(booking.status)}</span>
+                <p>
+                  <strong>Appointment:</strong>{" "}
+                  {formatAppointment(booking.startsAt)}
+                </p>
+                <p>
+                  <strong>Ends:</strong>{" "}
+                  {new Date(booking.endsAt).toLocaleTimeString("en-KE", {
+                    timeZone: "Africa/Nairobi",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                  })}
+                </p>
                 <small>
-                  Created{" "}
+                  Requested{" "}
                   {new Date(booking.createdAt).toLocaleDateString("en-KE")}
                 </small>
               </article>

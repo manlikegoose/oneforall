@@ -1,4 +1,3 @@
-
 import { Link, NavLink, Outlet, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./admin.css";
@@ -17,9 +16,7 @@ export default function AdminLayout() {
 
   if (loading) {
     return (
-      <main className="admin-message">
-        Verifying administrator access...
-      </main>
+      <main className="admin-message">Verifying administrator access...</main>
     );
   }
 
@@ -44,25 +41,16 @@ export default function AdminLayout() {
             Overview
           </NavLink>
 
-          <NavLink to="/admin/products">
-            Products
-          </NavLink>
+          <NavLink to="/admin/products">Products</NavLink>
 
-          <NavLink to="/admin/orders">
-            Orders
-          </NavLink>
+          <NavLink to="/admin/orders">Orders</NavLink>
 
-          <NavLink to="/admin/bookings">
-            Bookings
-          </NavLink>
+          <NavLink to="/admin/bookings">Bookings</NavLink>
+          <NavLink to="/admin/enquiries">Enquiries</NavLink>
 
-          <NavLink to="/admin/customers">
-            Customers
-          </NavLink>
+          <NavLink to="/admin/customers">Customers</NavLink>
 
-          <NavLink to="/admin/settings">
-            Settings
-          </NavLink>
+          <NavLink to="/admin/settings">Settings</NavLink>
         </nav>
 
         <div className="admin-sidebar-bottom">
@@ -73,9 +61,7 @@ export default function AdminLayout() {
             Sign out
           </button>
 
-          <Link to="/">
-            Visit storefront
-          </Link>
+          <Link to="/">Visit storefront</Link>
         </div>
       </aside>
 

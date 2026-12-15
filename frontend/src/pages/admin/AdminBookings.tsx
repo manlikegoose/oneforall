@@ -6,8 +6,10 @@ const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/admi
 type Booking = {
   id: string;
   status: string;
+  startsAt: string;
+  endsAt: string;
+  notes: string | null;
   createdAt: string;
-  scheduledAt?: string;
   user: {
     name: string;
     email: string;
@@ -15,6 +17,19 @@ type Booking = {
 };
 
 const statuses = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"];
+
+function formatAppointment(value: string) {
+  return new Date(value).toLocaleString("en-KE", {
+    timeZone: "Africa/Nairobi",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
 
 export default function AdminBookings() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -118,14 +133,30 @@ export default function AdminBookings() {
                   <p>{booking.user.email}</p>
                   <p>
                     Requested:{" "}
-                    {new Date(booking.createdAt).toLocaleDateString()}
+                    {new Date(booking.createdAt).toLocaleString("en-KE", {
+                      timeZone: "Africa/Nairobi",
+                    })}
                   </p>
                   <p>
-                    Appointment:{" "}
-                    {booking.scheduledAt
-                      ? new Date(booking.scheduledAt).toLocaleString()
-                      : "Not scheduled"}
+                    Appointment: {formatAppointment(booking.startsAt)}
                   </p>
+                  <p>
+                    Ends:{" "}
+                    {new Date(booking.endsAt).toLocaleTimeString("en-KE", {
+                      timeZone: "Africa/Nairobi",
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
+                    })}
+                  </p>
+                  {booking.notes && (
+                    <details>
+                      <summary>Project and contact details</summary>
+                      <p style={{ whiteSpace: "pre-wrap" }}>
+                        {booking.notes}
+                      </p>
+                    </details>
+                  )}
                 </div>
 
                 <strong>{booking.status}</strong>

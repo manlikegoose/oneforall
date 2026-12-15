@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import type { Product } from "../data/products";
+import { useAuth } from "./AuthContext";
 
 export type CartItem = {
   product: Product;
@@ -33,21 +34,28 @@ type CartContextType = {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const STORAGE_KEY = "oneforall-cart";
+const GUEST_STORAGE_KEY = "oneforall-cart-guest";
 
-function loadCart(): CartItem[] {
+function getStorageKey(userId: string | null): string {
+  return userId
+    ? `oneforall-cart-${userId}`
+    : GUEST_STORAGE_KEY;
+}
+
+function loadCart(storageKey: string): CartItem[] {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(storageKey);
+
     if (!saved) return [];
 
     const parsed: unknown = JSON.parse(saved);
+
     if (!Array.isArray(parsed)) return [];
 
     return parsed
       .map((item): CartItem | null => {
         if (!item || typeof item !== "object") return null;
 
-        // Support both the previous flat format and nested format.
         const product = "product" in item ? item.product : item;
         const quantity = item.quantity;
 
@@ -57,6 +65,7 @@ function loadCart(): CartItem[] {
           typeof product.name !== "string" ||
           typeof product.price !== "number" ||
           typeof quantity !== "number" ||
+          !Number.isInteger(quantity) ||
           quantity < 1
         ) {
           return null;
@@ -74,11 +83,28 @@ function loadCart(): CartItem[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(loadCart);
+  const { user, loading: authLoading } = useAuth();
 
+  const storageKey = getStorageKey(user?.id ?? null);
+
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [readyKey, setReadyKey] = useState<string | null>(null);
+
+  // Load the correct cart whenever the authenticated account changes.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+    if (authLoading) return;
+
+    setReadyKey(null);
+    setItems(loadCart(storageKey));
+    setReadyKey(storageKey);
+  }, [authLoading, storageKey]);
+
+  // Never save until the correct account's cart has loaded.
+  useEffect(() => {
+    if (authLoading || readyKey !== storageKey) return;
+
+    localStorage.setItem(storageKey, JSON.stringify(items));
+  }, [items, storageKey, readyKey, authLoading]);
 
   const addToCart = useCallback(
     (product: Product, quantity = 1) => {

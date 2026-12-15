@@ -22,9 +22,8 @@ import checkoutRoutes from "./routes/checkout.routes.js";
 import mpesaCallbackRoutes from "./routes/mpesa-callback.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import paymentStatusRoutes from "./routes/payment-status.routes.js";
-
-
-
+import enquiriesRoutes from "./routes/enquiries.routes.js";
+import adminEnquiryRoutes from "./routes/admin-enquiries.routes.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -104,7 +103,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/products", productRoutes);
 app.use("/api/admin/product-images", productImageRoutes);
-app.use("/api/admin", adminRoutes);
 app.use("/api/account", accountRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/bookings", adminBookingRoutes);
@@ -112,12 +110,14 @@ app.use("/api/admin/customers", adminCustomerRoutes);
 app.use("/api/admin/settings", adminSettingsRoutes);
 app.use("/api/products", publicProductRoutes);
 app.use("/api/checkout", checkoutRoutes);
-app.use("/api/payments", paymentRoutes);
+// Public Safaricom callback, protected by its own callback token.
 app.use("/api/payments", mpesaCallbackRoutes);
+
+// Customer payment endpoints, protected by requireAuth.
 app.use("/api/payments", paymentRoutes);
-app.use("/api/payments", paymentRoutes);
-app.use("/api/payments", mpesaCallbackRoutes);
 app.use("/api/payment-status", paymentStatusRoutes);
+app.use("/api/enquiries", enquiriesRoutes);
+app.use("/api/admin/enquiries", adminEnquiryRoutes);
 
 app.use(
   (

@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Lock, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../data/products";
-import { useNavigate } from "react-router-dom";
 
 const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
-
 
 type ApiResponse = {
   message?: string;
@@ -44,18 +43,17 @@ export default function Checkout() {
   const [orderStatus, setOrderStatus] = useState("");
   const [paymentAttempted, setPaymentAttempted] = useState(false);
 
-  const pollingRef = useRef(false);
-
   useEffect(() => {
     if (!orderId || !paymentAttempted) return;
 
     let active = true;
+    let checking = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const checkStatus = async () => {
-      if (!active || pollingRef.current) return;
+      if (!active || checking) return;
 
-      pollingRef.current = true;
+      checking = true;
 
       try {
         const response = await fetch(
@@ -67,23 +65,28 @@ export default function Checkout() {
 
         if (!active) return;
 
-        setPaymentStatus(data.paymentStatus || "PENDING");
+        const currentPaymentStatus = data.paymentStatus || "PENDING";
+
+        setPaymentStatus(currentPaymentStatus);
         setOrderStatus(data.orderStatus || "PENDING");
         setOrderNumber(data.orderNumber || "");
 
-        if (data.paymentStatus === "SUCCESSFUL") {
+        if (currentPaymentStatus === "SUCCESSFUL") {
           setMessage("Payment confirmed. Your order is being prepared.");
           clearCart();
+
+          navigate(
+            `/order-confirmation/${encodeURIComponent(orderId)}`,
+            { replace: true },
+          );
+
           return;
         }
-        if (data.paymentStatus === "SUCCESSFUL") {
-          setMessage("Payment confirmed. Your order is complete.");
-          clearCart();
 
-          navigate(`/order-confirmation/${encodeURIComponent(orderId)}`, {
-            replace: true,
-          });
-
+        if (currentPaymentStatus === "FAILED") {
+          setMessage(
+            "The payment was not completed. Please contact the studio for assistance.",
+          );
           return;
         }
       } catch (err) {
@@ -91,7 +94,7 @@ export default function Checkout() {
           console.error("Payment status check failed:", err);
         }
       } finally {
-        pollingRef.current = false;
+        checking = false;
       }
 
       if (active) {
@@ -105,16 +108,18 @@ export default function Checkout() {
       active = false;
       if (timer) clearTimeout(timer);
     };
-  }, [orderId, paymentAttempted, clearCart]);
+  }, [orderId, paymentAttempted, clearCart, navigate]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (loading || paymentAttempted) return;
+    if (loading || paymentAttempted || cart.length === 0) return;
 
     setLoading(true);
     setError("");
     setMessage("");
+
+    let createdOrderId = "";
 
     try {
       const orderResponse = await fetch(`${API}/checkout`, {
@@ -130,13 +135,13 @@ export default function Checkout() {
       });
 
       const orderData = await readResponse(orderResponse);
-      const newOrderId = orderData.order?.id || orderData.id;
+      createdOrderId = orderData.order?.id || orderData.id || "";
 
-      if (!newOrderId) {
+      if (!createdOrderId) {
         throw new Error("The server did not return an order ID.");
       }
 
-      setOrderId(newOrderId);
+      setOrderId(createdOrderId);
       setPaymentAttempted(true);
       setPaymentStatus("PENDING");
       setMessage("Requesting your M-Pesa payment prompt...");
@@ -146,7 +151,7 @@ export default function Checkout() {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          orderId: newOrderId,
+          orderId: createdOrderId,
           phone,
         }),
       });
@@ -156,16 +161,23 @@ export default function Checkout() {
       setMessage(
         paymentData.customerMessage ||
           paymentData.message ||
-          "Payment prompt sent. Check your phone.",
+          "Payment prompt requested. Check your phone.",
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Checkout could not be completed.",
+        err instanceof Error
+          ? err.message
+          : "Checkout could not be completed.",
       );
 
-      // If the order was created, do not allow another order submission.
-      if (orderId) {
+      // Preserve the created order and prevent accidental duplicate orders.
+      if (createdOrderId) {
+        setOrderId(createdOrderId);
         setPaymentAttempted(true);
+        setPaymentStatus("PENDING");
+        setMessage(
+          "Your order was created, but the payment request could not be confirmed. Check the payment status before taking any further action.",
+        );
       }
     } finally {
       setLoading(false);
@@ -296,7 +308,9 @@ export default function Checkout() {
                 <div className="checkout-item-info">
                   <strong>{item.product.name}</strong>
                   <span>Quantity: {item.quantity}</span>
-                  <span>{formatPrice(item.product.price * item.quantity)}</span>
+                  <span>
+                    {formatPrice(item.product.price * item.quantity)}
+                  </span>
                 </div>
               </div>
             ))}

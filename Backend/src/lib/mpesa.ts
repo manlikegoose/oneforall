@@ -17,6 +17,22 @@ function requiredEnv(name: string): string {
   return value;
 }
 
+function getCallbackUrl(): string {
+  const callbackUrl = new URL(requiredEnv("MPESA_CALLBACK_URL"));
+  const callbackToken = requiredEnv("MPESA_CALLBACK_TOKEN");
+
+  if (
+    callbackUrl.protocol !== "https:" ||
+    !/^[a-zA-Z0-9_-]{32,}$/.test(callbackToken)
+  ) {
+    throw new Error("Invalid M-Pesa callback configuration.");
+  }
+
+  callbackUrl.searchParams.set("token", callbackToken);
+
+  return callbackUrl.toString();
+}
+
 export async function getMpesaToken(): Promise<string> {
   if (cachedToken && Date.now() < tokenExpiresAt) {
     return cachedToken;
@@ -97,8 +113,7 @@ export async function initiateStkPush(input: {
   const token = await getMpesaToken();
   const timestamp = getMpesaTimestamp();
   const shortcode = requiredEnv("MPESA_SHORTCODE");
-
-  const callbackUrl = requiredEnv("MPESA_CALLBACK_URL");
+  const callbackUrl = getCallbackUrl();
 
   const response = await fetch(
     `${BASE_URL}/mpesa/stkpush/v1/processrequest`,

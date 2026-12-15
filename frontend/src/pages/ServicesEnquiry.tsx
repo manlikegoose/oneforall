@@ -1,7 +1,10 @@
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
 
 const serviceOptions = [
   "Architecture",
@@ -10,26 +13,149 @@ const serviceOptions = [
   "Studio Consultation",
 ];
 
+const consultationTimes = [
+  { value: "09:00", label: "9:00 AM" },
+  { value: "11:00", label: "11:00 AM" },
+  { value: "13:00", label: "1:00 PM" },
+  { value: "15:00", label: "3:00 PM" },
+];
+
 export default function ServiceEnquiry() {
-  const [service, setService] = useState("Studio Consultation");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const { user, loading: authLoading } = useAuth();
+  const [searchParams] = useSearchParams();
+
+  const requestedService = searchParams.get("service");
+  const initialService = serviceOptions.find(
+    (option) =>
+      option.toLowerCase() === requestedService?.toLowerCase()
+  ) || "Studio Consultation";
+
+  const [service, setService] = useState(initialService);
   const [phone, setPhone] = useState("");
   const [projectLocation, setProjectLocation] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
-  const [preferredTime, setPreferredTime] = useState("Morning");
+  const [preferredTime, setPreferredTime] = useState("09:00");
   const [projectDetails, setProjectDetails] = useState("");
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const isConsultation = service === "Studio Consultation";
+
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Nairobi",
+  }).format(new Date());
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setMessage("");
+    setError("");
 
-    setMessage(
-      "Your enquiry preview is complete. Enquiry submission and appointment confirmation will be available when the ONEFORALL backend is connected."
-    );
+    if (!user) {
+      setError(
+        isConsultation
+          ? "Please sign in to book a studio consultation."
+          : "Please sign in to submit your service enquiry."
+      );
+      return;
+    }
+
+    if (!phone.trim()) {
+      setError("Please provide your phone number.");
+      return;
+    }
+
+    if (isConsultation && !preferredDate) {
+      setError("Please select your preferred appointment date.");
+      return;
+    }
+
+    if (isConsultation && preferredDate < today) {
+      setError("Please select a future appointment date.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      if (isConsultation) {
+        const response = await fetch(`${API}/account/bookings`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            date: preferredDate,
+            time: preferredTime,
+            phone: phone.trim(),
+            projectLocation: projectLocation.trim(),
+            projectDetails: projectDetails.trim(),
+          }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Unable to submit your consultation booking."
+          );
+        }
+
+        setMessage(
+          "Your consultation booking request has been received. You can view its status in your account."
+        );
+
+        setPreferredDate("");
+        setPreferredTime("09:00");
+        setProjectDetails("");
+      } else {
+        const response = await fetch(`${API}/enquiries`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            projectType: service,
+            location: projectLocation.trim(),
+            phone: phone.trim(),
+            message: projectDetails.trim(),
+          }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Unable to submit your service enquiry."
+          );
+        }
+
+        setMessage(
+          "Your service enquiry has been received. The studio will review your brief and be in touch."
+        );
+
+        setProjectDetails("");
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  const today = new Date().toLocaleDateString("en-CA");
+  if (authLoading) {
+    return (
+      <main className="service-enquiry-page">
+        <p>Checking your account...</p>
+      </main>
+    );
+  }
 
   return (
     <main className="service-enquiry-page">
@@ -42,8 +168,8 @@ export default function ServiceEnquiry() {
         <h1>Let's begin with a conversation.</h1>
         <p>
           Tell us a little about your project or the service you're
-          interested in. The studio will be able to review your
-          requirements and discuss the next steps.
+          interested in. The studio will review your requirements
+          and discuss the next steps.
         </p>
       </section>
 
@@ -58,7 +184,11 @@ export default function ServiceEnquiry() {
             Select a service
             <select
               value={service}
-              onChange={(event) => setService(event.target.value)}
+              onChange={(event) => {
+                setService(event.target.value);
+                setError("");
+                setMessage("");
+              }}
             >
               {serviceOptions.map((option) => (
                 <option key={option} value={option}>
@@ -73,48 +203,51 @@ export default function ServiceEnquiry() {
             <h2>How can we reach you?</h2>
           </div>
 
-          <div className="enquiry-fields-grid">
-            <label>
-              Full name
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Your name"
-                required
-              />
-            </label>
+          {user ? (
+            <div className="enquiry-fields-grid">
+              <label>
+                Full name
+                <input value={user.name} readOnly />
+              </label>
 
-            <label>
-              Email address
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
-                required
-              />
-            </label>
+              <label>
+                Email address
+                <input value={user.email} readOnly />
+              </label>
 
-            <label>
-              Phone number
-              <input
-                type="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="+254 7XX XXX XXX"
-                required
-              />
-            </label>
+              <label>
+                Phone number
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder="+254 7XX XXX XXX"
+                  required
+                />
+              </label>
 
-            <label>
-              Project location
-              <input
-                value={projectLocation}
-                onChange={(event) => setProjectLocation(event.target.value)}
-                placeholder="e.g. Nairobi, Kenya"
-              />
-            </label>
-          </div>
+              <label>
+                Project location
+                <input
+                  value={projectLocation}
+                  onChange={(event) =>
+                    setProjectLocation(event.target.value)
+                  }
+                  placeholder="e.g. Nairobi, Kenya"
+                />
+              </label>
+            </div>
+          ) : (
+            <div className="account-empty">
+              <p>
+                Sign in to submit an enquiry or book a consultation.
+                Your name and email will be taken from your account.
+              </p>
+              <Link to="/signin">
+                Sign in to continue <ArrowRight size={15} />
+              </Link>
+            </div>
+          )}
 
           <div className="enquiry-form-heading">
             <span>03 — PROJECT INFORMATION</span>
@@ -132,45 +265,66 @@ export default function ServiceEnquiry() {
             />
           </label>
 
-          <div className="enquiry-form-heading">
-            <span>04 — PREFERRED TIMING</span>
-            <h2>When would you like to meet?</h2>
-          </div>
+          {isConsultation && (
+            <>
+              <div className="enquiry-form-heading">
+                <span>04 — APPOINTMENT</span>
+                <h2>Choose your consultation time.</h2>
+              </div>
 
-          <p className="enquiry-hint">
-            For consultations, select your preferred date and time.
-            This is a request, not a confirmed appointment.
-          </p>
+              <p className="enquiry-hint">
+                Studio consultations last 90 minutes. All times are
+                Nairobi local time (EAT). Your request will be
+                confirmed by the studio.
+              </p>
 
-          <div className="enquiry-fields-grid">
-            <label>
-              Preferred date
-              <span className="enquiry-input-icon">
-                <CalendarDays size={16} />
-                <input
-                  type="date"
-                  min={today}
-                  value={preferredDate}
-                  onChange={(event) => setPreferredDate(event.target.value)}
-                />
-              </span>
-            </label>
+              <div className="enquiry-fields-grid">
+                <label>
+                  Appointment date
+                  <span className="enquiry-input-icon">
+                    <CalendarDays size={16} />
+                    <input
+                      type="date"
+                      min={today}
+                      value={preferredDate}
+                      onChange={(event) =>
+                        setPreferredDate(event.target.value)
+                      }
+                      required
+                    />
+                  </span>
+                </label>
 
-            <label>
-              Preferred time
-              <select
-                value={preferredTime}
-                onChange={(event) => setPreferredTime(event.target.value)}
-              >
-                <option>Morning</option>
-                <option>Afternoon</option>
-                <option>Late afternoon</option>
-              </select>
-            </label>
-          </div>
+                <label>
+                  Available start time
+                  <select
+                    value={preferredTime}
+                    onChange={(event) =>
+                      setPreferredTime(event.target.value)
+                    }
+                  >
+                    {consultationTimes.map((slot) => (
+                      <option key={slot.value} value={slot.value}>
+                        {slot.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
 
-          <button type="submit" className="enquiry-submit">
-            Send enquiry <ArrowRight size={17} />
+          <button
+            type="submit"
+            className="enquiry-submit"
+            disabled={submitting || !user}
+          >
+            {submitting
+              ? "Submitting..."
+              : isConsultation
+                ? "Request consultation"
+                : "Send enquiry"}
+            <ArrowRight size={17} />
           </button>
 
           {message && (
@@ -179,9 +333,15 @@ export default function ServiceEnquiry() {
             </p>
           )}
 
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
+
           <p className="enquiry-privacy">
-            Your information will be used to respond to this enquiry.
-            Secure submission will be enabled with the backend.
+            Your information will be used to respond to your
+            {isConsultation ? " consultation request." : " service enquiry."}
           </p>
         </form>
 

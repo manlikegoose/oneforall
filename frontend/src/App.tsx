@@ -30,7 +30,7 @@ import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminSettings from "./pages/admin/AdminSettings";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import ResetPassword from "./pages/ResetPassword";
-
+import AdminEnquiries from "./pages/admin/AdminEnquiries";
 
 
 
@@ -63,6 +63,7 @@ function AppContent() {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/enquiry" element={<ServiceEnquiry />} />
+              <Route path="/enquire" element={<ServiceEnquiry />} />
               <Route path="/account" element={<Account />} />
             </Routes>
           </>
@@ -86,6 +87,7 @@ function AppContent() {
               <Route path="bookings" element={<AdminBookings />} />
               <Route path="customers" element={<AdminCustomers />} />
               <Route path="settings" element={<AdminSettings />} />
+              <Route path="enquiries" element={<AdminEnquiries />} />
             </Route>
     </Routes>
   );
