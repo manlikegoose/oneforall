@@ -1,0 +1,107 @@
+
+/* =========================
+   CHECKOUT PAGE
+========================= */
+
+.checkout-page {
+  padding: 75px 7% 100px;
+  min-height: 70vh;
+}
+
+.checkout-page h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 400;
+  margin: 0 0 40px;
+}
+
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 60px;
+  align-items: start;
+}
+
+.checkout-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.checkout-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.checkout-fields input,
+.checkout-fields textarea,
+.checkout-fields select {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+}
+
+.checkout-fields input:focus,
+.checkout-fields textarea:focus,
+.checkout-fields select:focus {
+  border-color: var(--accent);
+}
+
+.checkout-summary {
+  padding: 30px;
+  background: #f3f1eb;
+}
+
+.checkout-summary h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 25px;
+  font-weight: 400;
+  margin: 0 0 25px;
+}
+
+.checkout-summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.checkout-total {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.checkout-submit {
+  width: 100%;
+  padding: 16px;
+  margin-top: 25px;
+  background: var(--ink);
+  color: white;
+  border: 1px solid var(--ink);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 760px) {
+  .checkout-page {
+    padding: 45px 5% 70px;
+  }
+
+  .checkout-layout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .checkout-summary {
+    padding: 22px;
+  }
+}
