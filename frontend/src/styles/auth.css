@@ -1,10 +1,18 @@
 
+/* =========================================
+   AUTHENTICATION PAGES
+========================================= */
+
 .auth-page {
   min-height: calc(100vh - 90px);
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: var(--color-background, #fff);
 }
+
+/* =========================================
+   SIGN IN
+========================================= */
 
 .auth-card {
   width: 100%;
@@ -36,6 +44,10 @@
   font-size: 0.95rem;
   line-height: 1.7;
 }
+
+/* =========================================
+   FORMS
+========================================= */
 
 .auth-error {
   margin: 0 0 24px;
@@ -108,6 +120,10 @@
   opacity: 0.6;
 }
 
+/* =========================================
+   SIGN IN FOOTER
+========================================= */
+
 .auth-footer {
   margin: 22px 0 0;
   color: var(--color-muted, #77736c);
@@ -127,9 +143,14 @@
   opacity: 0.6;
 }
 
+/* =========================================
+   AUTHENTICATION IMAGE
+========================================= */
+
 .auth-image {
   position: relative;
   min-height: 650px;
+  width: 100%;
   display: flex;
   align-items: flex-end;
   padding: 56px;
@@ -138,12 +159,15 @@
   background-image:
     linear-gradient(
       to top,
-      rgba(20, 19, 17, 0.68),
-      rgba(20, 19, 17, 0.04) 75%
+      rgba(20, 19, 17, 0.45),
+      rgba(20, 19, 17, 0.02) 75%
     ),
-    url("/images/signin-interior.jpg");
+    url("../assets/images/auth-interior.png");
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
+  filter: none;
+  opacity: 1;
 }
 
 .auth-image > div {
@@ -170,47 +194,9 @@
   letter-spacing: -0.03em;
 }
 
-@media (max-width: 900px) {
-  .auth-page {
-    grid-template-columns: 1fr;
-  }
-
-  .auth-card {
-    max-width: 560px;
-    padding: 64px 36px;
-  }
-
-  .auth-image {
-    min-height: 380px;
-    padding: 40px 36px;
-  }
-}
-
-@media (max-width: 520px) {
-  .auth-card {
-    padding: 52px 24px;
-  }
-
-.auth-image {
-  background-color: #d8d2c7;
-  background-image:
-    linear-gradient(
-      to top,
-      rgba(20, 19, 17, 0.55),
-      rgba(20, 19, 17, 0.02)
-    ),
-    url("/images/signin-interior.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-  .auth-description {
-    margin-bottom: 28px;
-  }
-}
-
-/* Forgot password page */
+/* =========================================
+   FORGOT AND RESET PASSWORD
+========================================= */
 
 .auth-panel {
   width: 100%;
@@ -251,6 +237,7 @@
 }
 
 .auth-panel .auth-form label {
+  margin-top: 8px;
   color: var(--color-text, #25231f);
   font-size: 0.85rem;
   font-weight: 500;
@@ -279,6 +266,13 @@
   justify-content: center;
   gap: 12px;
   margin-top: 12px;
+}
+
+.auth-panel .auth-error {
+  margin: 4px 0;
+  color: #a33d32;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .auth-message {
@@ -339,10 +333,28 @@
   text-transform: uppercase;
 }
 
+/* =========================================
+   RESPONSIVE
+========================================= */
+
 @media (max-width: 900px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-card {
+    max-width: 560px;
+    padding: 64px 36px;
+  }
+
   .auth-panel {
     max-width: 560px;
     padding: 64px 36px;
+  }
+
+  .auth-image {
+    min-height: 380px;
+    padding: 40px 36px;
   }
 
   .auth-legal {
@@ -351,8 +363,21 @@
 }
 
 @media (max-width: 520px) {
+  .auth-card {
+    padding: 52px 24px;
+  }
+
   .auth-panel {
     padding: 48px 24px;
+  }
+
+  .auth-image {
+    min-height: 320px;
+    padding: 32px 24px;
+  }
+
+  .auth-description {
+    margin-bottom: 28px;
   }
 
   .auth-intro {
@@ -361,113 +386,5 @@
 
   .auth-legal {
     margin-top: 36px;
-  }
-}
-/* =========================================
-   RESET PASSWORD PAGE
-========================================= */
-
-.auth-panel .auth-intro {
-  margin-bottom: 32px;
-}
-
-.auth-panel .auth-intro h1 {
-  margin: 14px 0;
-  font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1.1;
-  font-weight: 400;
-  color: var(--color-text, #292722);
-}
-
-.auth-panel .auth-intro p {
-  max-width: 440px;
-  color: var(--color-muted, #77736c);
-  line-height: 1.7;
-  font-size: 0.95rem;
-}
-
-.auth-panel .auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.auth-panel .auth-form label {
-  margin-top: 8px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--color-text, #292722);
-}
-
-.auth-panel .auth-form input {
-  width: 100%;
-  padding: 15px 16px;
-  border: 1px solid #dedbd4;
-  border-radius: 2px;
-  background: #fff;
-  color: #292722;
-  font: inherit;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-.auth-panel .auth-form input:focus {
-  border-color: #77736c;
-}
-
-.auth-panel .auth-form input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.auth-panel .auth-submit {
-  width: 100%;
-  margin-top: 14px;
-}
-
-.auth-panel .auth-submit:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.auth-panel .auth-error {
-  margin: 4px 0;
-  color: #a33d32;
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-.auth-panel .auth-forgot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
-  color: #68645d;
-  font-size: 0.85rem;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.auth-panel .auth-forgot:hover {
-  color: #292722;
-}
-
-.auth-panel .auth-legal {
-  margin-top: 40px;
-  color: #89857d;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-@media (max-width: 768px) {
-  .auth-panel .auth-intro {
-    margin-bottom: 24px;
-  }
-
-  .auth-panel .auth-legal {
-    margin-top: 28px;
   }
 }
