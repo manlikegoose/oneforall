@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, UserRound } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 
@@ -42,14 +42,14 @@ export default function InnerHeader() {
           Shop
         </Link>
 
+        <Link to="/services" onClick={closeMenu}>
+          Services
+        </Link>
+
         {!loading && (
           <>
             {user ? (
               <>
-                <Link to="/account" onClick={closeMenu}>
-                  My account
-                </Link>
-
                 {user.role === "ADMIN" && (
                   <Link to="/admin" onClick={closeMenu}>
                     Admin
@@ -75,6 +75,18 @@ export default function InnerHeader() {
         <Link to="/cart" onClick={closeMenu}>
           Cart ({cartCount})
         </Link>
+
+        {!loading && user && (
+          <Link
+            to="/account"
+            className="account-icon-link"
+            onClick={closeMenu}
+            aria-label="My account"
+            title="My account"
+          >
+            <UserRound size={21} strokeWidth={1.7} />
+          </Link>
+        )}
       </nav>
     </header>
   );

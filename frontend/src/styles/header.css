@@ -1,133 +1,262 @@
 
+/* ================================
+   HEADER
+================================ */
+
 .site-header {
-  width: 100%;
-  min-height: 82px;
-  padding: 0 6%;
+  position: relative;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  min-height: 88px;
+  padding: 18px 6%;
   background: var(--paper);
   border-bottom: 1px solid var(--line);
-  position: relative;
-  z-index: 100;
 }
 
+/* ================================
+   LOGO
+================================ */
+
 .logo {
-  font-family: 'Playfair Display', serif;
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   color: var(--ink);
+  font-family: 'Playfair Display', serif;
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-decoration: none;
 }
+
+.logo small {
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.55rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+}
+
+/* ================================
+   DESKTOP NAVIGATION
+================================ */
 
 .nav-links {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 32px;
 }
 
-.nav-links a {
-  font-size: 13px;
+.nav-links > a {
+  position: relative;
+  color: var(--ink);
+  font-size: 0.85rem;
   font-weight: 500;
-  color: var(--muted);
+  text-decoration: none;
   transition: color 0.2s ease;
 }
 
-.nav-links a:hover,
-.nav-links a.active {
-  color: var(--ink);
+.nav-links > a:not(.account-icon-link)::after {
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  height: 1px;
+  background: var(--accent);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.25s ease;
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+.nav-links > a:not(.account-icon-link):hover {
+  color: var(--accent);
 }
 
-.mobile-menu {
-  display: none;
-  border: none;
-  background: transparent;
-  font-size: 24px;
-  padding: 6px;
+.nav-links > a:not(.account-icon-link):hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
-.inner-nav {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
+/* ================================
+   ACCOUNT ICON
+================================ */
 
-.cart-nav-link {
+.account-icon-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -12px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
+.account-icon-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.account-icon-link svg {
+  display: block;
+}
+
+/* ================================
+   SIGN OUT BUTTON
+================================ */
+
 .header-signout {
-  border: none;
+  padding: 0;
+  border: 0;
   background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: color 0.2s ease;
 }
 
 .header-signout:hover {
-  color: var(--ink);
+  color: var(--accent);
 }
 
-/* =========================
-   RESPONSIVE HEADER
-========================= */
+/* ================================
+   MOBILE MENU BUTTON
+================================ */
 
-@media (max-width: 768px) {
+.mobile-menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mobile-menu svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ================================
+   TABLET
+================================ */
+
+@media (max-width: 900px) {
   .site-header {
-    min-height: 72px;
-    padding: 0 5%;
-  }
-
-  .mobile-menu {
-    display: block;
+    padding: 18px 4%;
   }
 
   .nav-links {
-    display: none;
+    gap: 22px;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+  }
+}
+
+/* ================================
+   MOBILE
+================================ */
+
+@media (max-width: 700px) {
+  .site-header {
+    min-height: 76px;
+    padding: 15px 5%;
+  }
+
+  .logo {
+    font-size: 1.4rem;
+  }
+
+  .logo small {
+    font-size: 0.5rem;
+  }
+
+  .mobile-menu {
+    display: inline-flex;
+    position: relative;
+    z-index: 1002;
+  }
+
+  .nav-links {
     position: absolute;
     top: 100%;
-    left: 0;
     right: 0;
-    padding: 24px 5%;
+    left: 0;
+    display: none;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-    background: var(--paper);
+    align-items: stretch;
+    gap: 0;
+    padding: 12px 5% 22px;
     border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    box-shadow: 0 12px 20px rgba(0, 0, 0, 0.06);
   }
 
   .nav-links.open {
     display: flex;
   }
 
-  .header-actions {
-    gap: 12px;
+  .nav-links > a:not(.account-icon-link) {
+    display: block;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
   }
 
-  .inner-nav {
-    gap: 14px;
+  .nav-links > a:not(.account-icon-link)::after {
+    display: none;
+  }
+
+  .header-signout {
+    width: 100%;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    font-size: 0.95rem;
+  }
+
+  .account-icon-link {
+    align-self: flex-start;
+    margin: 15px 0 0;
   }
 }
 
-@media (max-width: 480px) {
+/* ================================
+   SMALL MOBILE
+================================ */
+
+@media (max-width: 380px) {
   .site-header {
-    padding: 0 4%;
+    padding-right: 4%;
+    padding-left: 4%;
   }
 
   .logo {
-    font-size: 22px;
+    font-size: 1.25rem;
   }
 
-  .header-actions {
-    gap: 8px;
+  .logo small {
+    font-size: 0.45rem;
+    letter-spacing: 0.12em;
   }
 }
