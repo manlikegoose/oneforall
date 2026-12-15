@@ -1,0 +1,93 @@
+
+/* =========================
+   ACCOUNT PAGE
+========================= */
+
+.account-page {
+  padding: 75px 7% 100px;
+  min-height: 70vh;
+}
+
+.account-heading {
+  margin-bottom: 45px;
+}
+
+.account-heading h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 400;
+  margin: 0 0 15px;
+}
+
+.account-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.account-section {
+  padding: 30px 0;
+  border-top: 1px solid var(--line);
+}
+
+.account-section h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  font-weight: 400;
+  margin: 0 0 22px;
+}
+
+.account-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.account-details p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.account-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.account-record h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  font-weight: 400;
+  margin: 0 0 8px;
+}
+
+.account-record p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .account-page {
+    padding: 45px 5% 70px;
+  }
+
+  .account-details {
+    grid-template-columns: 1fr;
+  }
+
+  .account-record {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
