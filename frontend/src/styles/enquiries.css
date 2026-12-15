@@ -1,0 +1,85 @@
+
+/* =========================
+   SERVICE ENQUIRY PAGE
+========================= */
+
+.service-enquiry-page {
+  padding: 75px 7% 100px;
+  min-height: 70vh;
+}
+
+.enquiry-layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 60px;
+  align-items: start;
+}
+
+.enquiry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.enquiry-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12px;
+}
+
+.enquiry-form input,
+.enquiry-form textarea,
+.enquiry-form select {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+}
+
+.enquiry-form input:focus,
+.enquiry-form textarea:focus,
+.enquiry-form select:focus {
+  border-color: var(--accent);
+}
+
+.enquiry-form textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.enquiry-aside {
+  padding: 30px;
+  background: #f3f1eb;
+}
+
+.enquiry-aside h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 27px;
+  font-weight: 400;
+  margin: 0 0 18px;
+}
+
+.enquiry-aside p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+@media (max-width: 760px) {
+  .service-enquiry-page {
+    padding: 45px 5% 70px;
+  }
+
+  .enquiry-layout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .enquiry-aside {
+    padding: 22px;
+  }
+}
