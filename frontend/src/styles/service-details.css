@@ -1,0 +1,77 @@
+
+/* =========================
+   SERVICE DETAILS PAGE
+========================= */
+
+.service-details-page {
+  padding: 75px 7% 100px;
+  min-height: 70vh;
+}
+
+.service-details-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 65px;
+  align-items: start;
+}
+
+.service-detail-editorial {
+  width: 100%;
+}
+
+.service-detail-hero {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.service-detail-content {
+  padding-top: 25px;
+}
+
+.service-detail-content h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 15px 0 22px;
+}
+
+.service-detail-content p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.service-deliverables-section,
+.service-duration-section {
+  padding: 30px 0;
+  border-top: 1px solid var(--line);
+}
+
+.service-deliverables-section h2,
+.service-duration-section h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 25px;
+  font-weight: 400;
+  margin: 0 0 18px;
+}
+
+.service-deliverables-section ul {
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 2;
+}
+
+@media (max-width: 760px) {
+  .service-details-page {
+    padding: 45px 5% 70px;
+  }
+
+  .service-details-layout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+}
