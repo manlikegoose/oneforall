@@ -1,0 +1,89 @@
+
+/* =========================
+   SERVICES PAGE
+========================= */
+
+.services-page {
+  padding: 75px 7% 100px;
+  min-height: 70vh;
+}
+
+.services-page h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 400;
+  margin: 0 0 18px;
+}
+
+.services-page > p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 50px;
+}
+
+.service-card {
+  background: transparent;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.service-card-image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.service-card-content {
+  padding: 24px;
+}
+
+.service-card h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 23px;
+  font-weight: 400;
+  margin: 0 0 12px;
+}
+
+.service-card p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.service-card a {
+  display: inline-block;
+  margin-top: 15px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 5px;
+}
+
+.service-card a:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .services-page {
+    padding: 45px 5% 70px;
+  }
+
+  .services-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin-top: 35px;
+  }
+}
