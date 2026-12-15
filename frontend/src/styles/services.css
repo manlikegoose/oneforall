@@ -1,89 +1,297 @@
 
-/* =========================
+/* ================================
    SERVICES PAGE
-========================= */
+================================ */
 
 .services-page {
-  padding: 75px 7% 100px;
-  min-height: 70vh;
+  width: min(1180px, 90%);
+  margin: 0 auto;
+  padding: 70px 0 90px;
 }
 
-.services-page h1 {
+/* ================================
+   SERVICES INTRO
+================================ */
+
+.services-intro {
+  max-width: 720px;
+  margin-bottom: 55px;
+}
+
+.services-intro .eyebrow {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+}
+
+.services-intro h1 {
+  margin: 18px 0;
+  color: var(--ink);
   font-family: 'Playfair Display', serif;
-  font-size: clamp(38px, 5vw, 58px);
-  font-weight: 400;
-  margin: 0 0 18px;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 500;
+  line-height: 1.15;
 }
 
-.services-page > p {
+.services-intro p {
+  max-width: 580px;
+  margin: 0;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.9;
-}
-
-.services-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
-  margin-top: 50px;
-}
-
-.service-card {
-  background: transparent;
-  border: 1px solid var(--line);
-  overflow: hidden;
-}
-
-.service-card-image {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  display: block;
-}
-
-.service-card-content {
-  padding: 24px;
-}
-
-.service-card h2 {
-  font-family: 'Playfair Display', serif;
-  font-size: 23px;
-  font-weight: 400;
-  margin: 0 0 12px;
-}
-
-.service-card p {
-  color: var(--muted);
-  font-size: 12px;
+  font-size: 1rem;
   line-height: 1.8;
 }
 
-.service-card a {
-  display: inline-block;
-  margin-top: 15px;
-  font-size: 11px;
-  border-bottom: 1px solid var(--accent);
-  padding-bottom: 5px;
+/* ================================
+   SERVICES GRID
+================================ */
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 42px 30px;
 }
 
-.service-card a:hover {
+.service-card {
+  min-width: 0;
+  background: #fff;
+  overflow: hidden;
+}
+
+.service-card > a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ================================
+   SERVICE IMAGES
+================================ */
+
+.service-card-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  background: #eeeae3;
+}
+
+.service-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.service-card:hover .service-card-image img {
+  transform: scale(1.04);
+}
+
+.service-card-arrow {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--paper);
+  color: var(--ink);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.service-card:hover .service-card-arrow {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ================================
+   SERVICE CONTENT
+================================ */
+
+.service-card-content {
+  padding: 24px 0 0;
+}
+
+.service-category {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.service-card-content h2 {
+  margin: 12px 0;
+  color: var(--ink);
+  font-family: 'Playfair Display', serif;
+  font-size: 1.7rem;
+  font-weight: 500;
+}
+
+.service-card-content p {
+  max-width: 500px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.service-learn-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.service-card:hover .service-learn-more {
   color: var(--accent);
 }
 
-@media (max-width: 900px) {
+/* ================================
+   SERVICES CONTACT SECTION
+================================ */
+
+.services-contact {
+  margin-top: 100px;
+  padding: 65px 30px;
+  background: #f0eee8;
+  text-align: center;
+}
+
+.services-contact .eyebrow {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+}
+
+.services-contact h2 {
+  margin: 18px 0;
+  color: var(--ink);
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 500;
+}
+
+.services-contact p {
+  max-width: 550px;
+  margin: 0 auto 28px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+.service-enquire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 14px 24px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.service-enquire:hover {
+  background: var(--accent);
+}
+
+.services-contact > a:not(.service-enquire) {
+  display: block;
+  width: fit-content;
+  margin: 20px auto 0;
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.services-contact small {
+  display: block;
+  margin-top: 30px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* ================================
+   TABLET
+================================ */
+
+@media (max-width: 800px) {
+  .services-page {
+    padding: 55px 0 70px;
+  }
+
   .services-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 35px 22px;
+  }
+
+  .service-card-content h2 {
+    font-size: 1.5rem;
+  }
+
+  .services-contact {
+    margin-top: 75px;
   }
 }
 
+/* ================================
+   MOBILE
+================================ */
+
 @media (max-width: 600px) {
   .services-page {
-    padding: 45px 5% 70px;
+    width: 92%;
+    padding: 42px 0 60px;
+  }
+
+  .services-intro {
+    margin-bottom: 38px;
+  }
+
+  .services-intro h1 {
+    font-size: 2.45rem;
+  }
+
+  .services-intro p {
+    font-size: 0.9rem;
   }
 
   .services-grid {
     grid-template-columns: 1fr;
-    gap: 22px;
-    margin-top: 35px;
+    gap: 38px;
+  }
+
+  .service-card-image {
+    aspect-ratio: 5 / 4;
+  }
+
+  .service-card-content {
+    padding-top: 19px;
+  }
+
+  .service-card-content h2 {
+    font-size: 1.55rem;
+  }
+
+  .services-contact {
+    margin-top: 65px;
+    padding: 48px 20px;
+  }
+
+  .services-contact h2 {
+    font-size: 2rem;
   }
 }
