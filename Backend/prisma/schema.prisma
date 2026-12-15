@@ -237,3 +237,13 @@ model UserSession {
   @@map("user_sessions")
   @@ignore
 }
+
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  consentedAt    DateTime  @default(now())
+  unsubscribedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([unsubscribedAt])
+}

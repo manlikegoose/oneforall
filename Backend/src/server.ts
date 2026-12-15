@@ -24,6 +24,11 @@ import paymentRoutes from "./routes/payment.routes.js";
 import paymentStatusRoutes from "./routes/payment-status.routes.js";
 import enquiriesRoutes from "./routes/enquiries.routes.js";
 import adminEnquiryRoutes from "./routes/admin-enquiries.routes.js";
+import newsletterRoutes from "./routes/newsletter.routes.js";
+
+
+
+
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -118,6 +123,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/payment-status", paymentStatusRoutes);
 app.use("/api/enquiries", enquiriesRoutes);
 app.use("/api/admin/enquiries", adminEnquiryRoutes);
+app.use("/api/newsletter", newsletterRoutes);
 
 app.use(
   (

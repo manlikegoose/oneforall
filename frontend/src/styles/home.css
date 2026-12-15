@@ -403,3 +403,145 @@
     height: 260px;
   }
 }
+.newsletter-consent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.newsletter-consent input {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--color-text);
+}
+
+.newsletter-message {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.newsletter-message.success {
+  color: #386b45;
+}
+
+.newsletter-message.error {
+  color: #a33d32;
+}
+
+.newsletter-section button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.newsletter-input-row {
+  display: flex;
+  width: 100%;
+  align-items: stretch;
+}
+
+.newsletter-input-row input[type="email"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.newsletter-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.newsletter-consent input[type="checkbox"] {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-text);
+}
+
+.newsletter-consent span {
+  line-height: 1.5;
+}
+
+.newsletter-message {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.newsletter-message.success {
+  color: #386b45;
+}
+
+.newsletter-message.error {
+  color: #a33d32;
+}
+
+
+/* Newsletter layout fix */
+.newsletter-section form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 0;
+}
+
+.newsletter-section .newsletter-input-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid var(--color-text);
+}
+
+.newsletter-section .newsletter-input-row input[type="email"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 14px 5px;
+}
+
+.newsletter-section .newsletter-input-row button {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 12px;
+}
+
+.newsletter-section .newsletter-consent {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 9px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.newsletter-section .newsletter-consent input[type="checkbox"] {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+}
+
+.newsletter-section .newsletter-consent span {
+  line-height: 1.5;
+}
+
+.newsletter-section .newsletter-message {
+  margin-top: 16px;
+}
