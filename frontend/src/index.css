@@ -8,6 +8,7 @@
 @import "./styles/services.css";
 @import "./styles/service-details.css";
 @import "./styles/enquiries.css";
+@import "./styles/auth.css";
 
 
 .site-header {
