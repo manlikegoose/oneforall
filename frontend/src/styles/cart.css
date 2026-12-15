@@ -1,0 +1,136 @@
+
+/* =========================
+   CART PAGE
+========================= */
+
+.cart-page {
+  padding: 75px 7% 100px;
+  min-height: 70vh;
+}
+
+.cart-page > h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(38px, 5vw, 58px);
+  font-weight: 400;
+  margin: 0 0 40px;
+}
+
+.cart-layout {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 60px;
+  align-items: start;
+}
+
+.cart-items {
+  display: flex;
+  flex-direction: column;
+}
+
+.cart-item {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 22px;
+  align-items: center;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cart-item img {
+  width: 110px;
+  height: 130px;
+  object-fit: cover;
+}
+
+.cart-item-info h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  font-weight: 400;
+  margin: 0 0 10px;
+}
+
+.cart-item-info p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cart-summary {
+  padding: 30px;
+  background: #f3f1eb;
+}
+
+.cart-summary h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 25px;
+  font-weight: 400;
+  margin: 0 0 25px;
+}
+
+.cart-summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.cart-total {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.checkout-button {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin-top: 25px;
+  background: var(--ink);
+  color: white;
+  border: 1px solid var(--ink);
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.empty-cart {
+  text-align: center;
+  padding: 90px 20px;
+}
+
+.empty-cart p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+@media (max-width: 760px) {
+  .cart-page {
+    padding: 45px 5% 70px;
+  }
+
+  .cart-layout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .cart-item {
+    grid-template-columns: 85px 1fr;
+    gap: 15px;
+  }
+
+  .cart-item img {
+    width: 85px;
+    height: 105px;
+  }
+
+  .cart-summary {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 420px) {
+  .cart-item-info h3 {
+    font-size: 16px;
+  }
+}

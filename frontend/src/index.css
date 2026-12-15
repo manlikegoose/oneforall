@@ -3,6 +3,7 @@
 @import "./styles/header.css";
 @import "./styles/shop.css";
 @import "./styles/product-details.css";
+@import "./styles/cart.css";
 
 .site-header {
   height: 88px;
