@@ -1,77 +1,373 @@
 
-/* =========================
+/* ================================
    SERVICE DETAILS PAGE
-========================= */
-
-.service-details-page {
-  padding: 75px 7% 100px;
-  min-height: 70vh;
-}
-
-.service-details-layout {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 65px;
-  align-items: start;
-}
+================================ */
 
 .service-detail-editorial {
-  width: 100%;
+  width: min(1180px, 90%);
+  margin: 0 auto;
+  padding: 35px 0 90px;
+  color: var(--ink);
 }
+
+/* ================================
+   BACK LINK
+================================ */
+
+.service-detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 45px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.service-detail-back:hover {
+  color: var(--accent);
+}
+
+/* ================================
+   HERO SECTION
+================================ */
 
 .service-detail-hero {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 65px;
+  align-items: center;
 }
 
-.service-detail-content {
-  padding-top: 25px;
+.service-detail-copy {
+  padding: 20px 0;
 }
 
-.service-detail-content h1 {
+.service-detail-copy .eyebrow {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.service-detail-copy h1 {
+  margin: 20px 0 14px;
   font-family: 'Playfair Display', serif;
-  font-size: clamp(36px, 5vw, 56px);
-  font-weight: 400;
-  line-height: 1.2;
-  margin: 15px 0 22px;
+  font-size: clamp(2.5rem, 4.5vw, 4rem);
+  font-weight: 500;
+  line-height: 1.12;
 }
 
-.service-detail-content p {
+.service-detail-category {
+  margin: 0 0 25px;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.service-detail-description {
+  max-width: 500px;
+  margin: 0 0 22px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.95rem;
   line-height: 1.9;
 }
 
-.service-deliverables-section,
-.service-duration-section {
-  padding: 30px 0;
+.service-detail-price {
+  margin: 0 0 28px;
+  color: var(--ink);
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem;
+}
+
+/* ================================
+   CTA BUTTON
+================================ */
+
+.service-detail-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 15px 24px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.service-detail-cta:hover {
+  background: var(--accent);
+}
+
+/* ================================
+   HERO IMAGE
+================================ */
+
+.service-detail-image {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 680px;
+  overflow: hidden;
+  background: #eeeae3;
+}
+
+.service-detail-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ================================
+   DELIVERABLES SECTION
+================================ */
+
+.service-deliverables-section {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 80px;
+  margin-top: 110px;
+  padding: 70px 0;
   border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.service-deliverables-section .eyebrow,
+.service-duration-section .eyebrow,
+.service-detail-bottom .eyebrow {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
 }
 
 .service-deliverables-section h2,
-.service-duration-section h2 {
+.service-duration-section h2,
+.service-detail-bottom h2 {
+  margin: 16px 0;
   font-family: 'Playfair Display', serif;
-  font-size: 25px;
-  font-weight: 400;
-  margin: 0 0 18px;
+  font-size: clamp(2rem, 3.5vw, 2.8rem);
+  font-weight: 500;
+  line-height: 1.2;
 }
 
-.service-deliverables-section ul {
-  padding-left: 20px;
+.service-deliverables-section > div:first-child > p {
+  max-width: 400px;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 2;
+  font-size: 0.9rem;
+  line-height: 1.8;
 }
 
-@media (max-width: 760px) {
-  .service-details-page {
-    padding: 45px 5% 70px;
+/* ================================
+   DELIVERABLE LIST
+================================ */
+
+.service-deliverables-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.service-deliverable {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 24px;
+  gap: 15px;
+  align-items: center;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.service-deliverable:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.service-deliverable > span {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.service-deliverable p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.service-deliverable svg {
+  color: var(--accent);
+}
+
+/* ================================
+   DURATION SECTION
+================================ */
+
+.service-duration-section {
+  max-width: 750px;
+  margin: 100px auto;
+  text-align: center;
+}
+
+.service-duration-section h2 {
+  margin: 18px 0;
+}
+
+.service-duration-section p {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.9;
+}
+
+.service-duration-section p:first-of-type {
+  color: var(--ink);
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem;
+}
+
+/* ================================
+   BOTTOM CTA
+================================ */
+
+.service-detail-bottom {
+  padding: 70px 25px;
+  background: #f0eee8;
+  text-align: center;
+}
+
+.service-detail-bottom h2 {
+  margin: 18px 0;
+}
+
+.service-detail-bottom p {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.service-detail-bottom > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 15px 24px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.service-detail-bottom > a:hover {
+  background: var(--accent);
+}
+
+/* ================================
+   NOT FOUND PAGE
+================================ */
+
+.service-not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 65vh;
+  padding: 50px 20px;
+  text-align: center;
+}
+
+.service-not-found h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.5rem;
+  font-weight: 500;
+}
+
+.service-not-found p {
+  margin: 0 0 25px;
+  color: var(--muted);
+}
+
+/* ================================
+   TABLET
+================================ */
+
+@media (max-width: 850px) {
+  .service-detail-hero {
+    grid-template-columns: 1fr 1fr;
+    gap: 35px;
   }
 
-  .service-details-layout {
+  .service-deliverables-section {
     grid-template-columns: 1fr;
     gap: 35px;
+    margin-top: 75px;
+    padding: 55px 0;
+  }
+}
+
+/* ================================
+   MOBILE
+================================ */
+
+@media (max-width: 600px) {
+  .service-detail-editorial {
+    width: 92%;
+    padding: 25px 0 60px;
+  }
+
+  .service-detail-back {
+    margin-bottom: 30px;
+  }
+
+  .service-detail-hero {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .service-detail-copy {
+    padding: 0;
+  }
+
+  .service-detail-copy h1 {
+    font-size: 2.7rem;
+  }
+
+  .service-detail-image {
+    aspect-ratio: 4 / 5;
+    max-height: 520px;
+  }
+
+  .service-deliverables-section {
+    margin-top: 65px;
+    padding: 45px 0;
+  }
+
+  .service-deliverable {
+    grid-template-columns: 32px minmax(0, 1fr) 20px;
+    gap: 10px;
+    padding: 18px 0;
+  }
+
+  .service-deliverable p {
+    font-size: 0.88rem;
+  }
+
+  .service-duration-section {
+    margin: 70px auto;
+  }
+
+  .service-detail-bottom {
+    padding: 50px 20px;
+  }
+
+  .service-detail-bottom h2 {
+    font-size: 2rem;
   }
 }
