@@ -1,7 +1,9 @@
 :root {
-  --paper: #faf9f6;
-  --ink: #25241f;
-  --muted: #77756e;
-  --accent: #a18b69;
-  --line: #e7e4dd;
+  --color-background: #fcf9f4;
+  --color-surface: #D8CDBF;
+  --color-accent: #B9A995;
+  --color-text: #292722;
+
+  --paper: #E5DED3;
+  --ink: #292722;
 }

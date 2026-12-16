@@ -1,0 +1,22 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#292722"/>
+  <path
+    d="M15 52V29a17 17 0 0 1 34 0v23"
+    fill="none"
+    stroke="#E5DED3"
+    stroke-width="4"
+    stroke-linecap="square"
+  />
+  <path
+    d="M25 52V30h14v22"
+    fill="none"
+    stroke="#E5DED3"
+    stroke-width="3"
+  />
+  <path
+    d="M25 37h14"
+    stroke="#E5DED3"
+    stroke-width="2"
+  />
+</svg>
