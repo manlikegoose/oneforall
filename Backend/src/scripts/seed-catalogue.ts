@@ -1,66 +1,102 @@
+
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-const catalogue = [
-  {
-    name: "Art",
-    slug: "art",
-    description: "Curated artworks and collectible pieces.",
-    categories: ["Original Art", "Prints", "Sculpture", "Photography"],
-  },
-  {
-    name: "Interiors",
-    slug: "interiors",
-    description: "Objects and pieces for considered interiors.",
-    categories: ["Furniture", "Lighting", "Decorative Objects", "Textiles"],
-  },
-  {
-    name: "Architecture",
-    slug: "architecture",
-    description: "Architectural objects and design-led pieces.",
-    categories: ["Architectural Objects", "Books", "Design Objects"],
-  },
+const architectureCategories = [
+  "Original Art",
+  "Prints",
+  "Sculpture",
+  "Photography",
+  "Furniture",
+  "Lighting",
+  "Decorative Objects",
+  "Textiles",
+  "Architectural Objects",
+  "Books",
+  "Design Objects",
 ];
 
 async function main() {
-  for (const item of catalogue) {
-    const discipline = await prisma.discipline.upsert({
-      where: { slug: item.slug },
-      update: {
-        name: item.name,
-        description: item.description,
+  await prisma.$transaction(async (tx) => {
+    // Protect products that are part of existing order history.
+    const productsWithOrders = await tx.product.findMany({
+      where: {
+        orderItems: {
+          some: {},
+        },
       },
-      create: {
-        name: item.name,
-        slug: item.slug,
-        description: item.description,
+      select: {
+        id: true,
+        name: true,
       },
     });
 
-    for (const categoryName of item.categories) {
-      const slug = `${item.slug}-${categoryName
+    if (productsWithOrders.length > 0) {
+      const productList = productsWithOrders
+        .map((product) => `${product.name} (${product.id})`)
+        .join(", ");
+
+      throw new Error(
+        `Catalogue reset stopped. These products are linked to orders: ${productList}. No catalogue data was deleted.`
+      );
+    }
+
+    // Remove test products first. ProductImage database records
+    // are deleted automatically through the Prisma cascade relation.
+    await tx.product.deleteMany();
+
+    // Categories must be removed before their disciplines.
+    await tx.category.deleteMany();
+    await tx.discipline.deleteMany();
+
+    // Create the three new main departments.
+    const architecture = await tx.discipline.create({
+      data: {
+        name: "Architecture",
+        slug: "architecture",
+        description:
+          "Architecture, interiors, artwork, furniture, lighting, objects, home décor and services.",
+      },
+    });
+
+    await tx.discipline.create({
+      data: {
+        name: "Food",
+        slug: "food",
+        description:
+          "Organic fresh produce and organic packaged food.",
+      },
+    });
+
+    await tx.discipline.create({
+      data: {
+        name: "Clothing",
+        slug: "clothing",
+        description:
+          "Clothing and fashion, including future ONEFORALL collections.",
+      },
+    });
+
+    // Architecture has categories. Food and Clothing remain flat.
+    for (const categoryName of architectureCategories) {
+      const categorySlug = `architecture-${categoryName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "")}`;
 
-      await prisma.category.upsert({
-        where: { slug },
-        update: {
+      await tx.category.create({
+        data: {
           name: categoryName,
-          disciplineId: discipline.id,
-        },
-        create: {
-          name: categoryName,
-          slug,
-          disciplineId: discipline.id,
+          slug: categorySlug,
+          disciplineId: architecture.id,
         },
       });
     }
-  }
+  });
 
-  console.log("ONEFORALL catalogue seeded successfully.");
+  console.log("ONEFORALL catalogue reset and seeded successfully.");
 }
 
 main()

@@ -1,11 +1,26 @@
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ShoppingBag, ArrowLeft, Minus, Plus } from "lucide-react";
+import {
+  ShoppingBag,
+  ArrowLeft,
+  Minus,
+  Plus,
+} from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../data/products";
 
-const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/products`;
+const API = `${
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+}/api/products`;
+
+type ProductImage = {
+  id: string;
+  url: string;
+  altText?: string | null;
+  isCover: boolean;
+  position: number;
+};
 
 type ApiProduct = {
   id: string;
@@ -16,13 +31,7 @@ type ApiProduct = {
   stock: number;
   discipline?: { name: string };
   category?: { name: string } | null;
-  images?: {
-    id: string;
-    url: string;
-    altText?: string;
-    isCover: boolean;
-    position: number;
-  }[];
+  images?: ProductImage[];
 };
 
 export default function ProductDetails() {
@@ -35,6 +44,7 @@ export default function ProductDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -43,36 +53,57 @@ export default function ProductDetails() {
       try {
         setLoading(true);
         setError("");
+        setProduct(null);
+        setSelectedImage("");
+        setQuantity(1);
+        setAdded(false);
+        setImageFailed(false);
 
         const response = await fetch(`${API}/${id}`);
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || "Product could not be found.");
+          throw new Error(
+            data.message || "Product could not be found."
+          );
         }
 
         if (active) {
-          setProduct(data.product);
+          const loadedProduct: ApiProduct = data.product;
 
-          const images = data.product.images ?? [];
+          setProduct(loadedProduct);
+
+          const sortedImages = [
+            ...(loadedProduct.images ?? []),
+          ].sort((a, b) => a.position - b.position);
+
           const cover =
-            images.find((image: ApiProduct["images"] extends (infer T)[] | undefined ? T : never) => image.isCover) ??
-            images[0];
+            sortedImages.find((image) => image.isCover) ??
+            sortedImages[0];
 
           setSelectedImage(cover?.url ?? "");
         }
       } catch (err) {
         if (active) {
           setError(
-            err instanceof Error ? err.message : "Something went wrong."
+            err instanceof Error
+              ? err.message
+              : "Something went wrong."
           );
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
-    if (id) loadProduct();
+    if (id) {
+      loadProduct();
+    } else {
+      setError("Product could not be found.");
+      setLoading(false);
+    }
 
     return () => {
       active = false;
@@ -80,7 +111,11 @@ export default function ProductDetails() {
   }, [id]);
 
   if (loading) {
-    return <main className="product-detail-page"><p>Loading product...</p></main>;
+    return (
+      <main className="product-detail-page">
+        <p>Loading product...</p>
+      </main>
+    );
   }
 
   if (error || !product) {
@@ -97,39 +132,57 @@ export default function ProductDetails() {
     (a, b) => a.position - b.position
   );
 
-  const handleAddToCart = () => {
+  function handleAddToCart() {
+    if (!product || product.stock < 1) return;
+
+    const safeQuantity = Math.min(
+      Math.max(1, quantity),
+      product.stock
+    );
+
     const cartProduct = {
       id: product.id,
       name: product.name,
-      category: product.category?.name ?? product.discipline?.name ?? "Collection",
+      category:
+        product.category?.name ??
+        product.discipline?.name ??
+        "Collection",
       price: Number(product.price),
       image: selectedImage || images[0]?.url || "",
       description: product.description,
     };
 
-    for (let i = 0; i < quantity; i++) {
+    for (let i = 0; i < safeQuantity; i++) {
       addToCart(cartProduct);
     }
 
+    setQuantity(safeQuantity);
     setAdded(true);
-  };
+  }
 
   return (
     <main className="product-detail-page">
       <div className="product-detail-breadcrumb">
         <Link to="/shop">
-          <ArrowLeft size={16} /> Back to collection
+          <ArrowLeft size={16} />
+          Back to collection
         </Link>
       </div>
 
       <div className="product-detail-layout">
         <section className="product-gallery">
           <div className="product-main-image">
-            {selectedImage ? (
-              <img src={selectedImage} alt={product.name} />
+            {selectedImage && !imageFailed ? (
+              <img
+                src={selectedImage}
+                alt={product.name}
+                onError={() => setImageFailed(true)}
+              />
             ) : (
               <div className="product-image-placeholder">
-                Image coming soon
+                <ShoppingBag size={30} />
+                <span>ONEFORALL</span>
+                <small>Image coming soon</small>
               </div>
             )}
           </div>
@@ -139,11 +192,23 @@ export default function ProductDetails() {
               {images.map((image) => (
                 <button
                   key={image.id}
-                  className={selectedImage === image.url ? "selected" : ""}
-                  onClick={() => setSelectedImage(image.url)}
-                  aria-label={`View ${image.altText || "product image"}`}
+                  type="button"
+                  className={
+                    selectedImage === image.url ? "selected" : ""
+                  }
+                  onClick={() => {
+                    setSelectedImage(image.url);
+                    setImageFailed(false);
+                  }}
+                  aria-label={`View ${
+                    image.altText || "product image"
+                  }`}
+                  aria-pressed={selectedImage === image.url}
                 >
-                  <img src={image.url} alt={image.altText || product.name} />
+                  <img
+                    src={image.url}
+                    alt={image.altText || product.name}
+                  />
                 </button>
               ))}
             </div>
@@ -152,7 +217,9 @@ export default function ProductDetails() {
 
         <section className="product-information">
           <span className="product-eyebrow">
-            {product.category?.name ?? product.discipline?.name ?? "ONEFORALL COLLECTION"}
+            {product.category?.name ??
+              product.discipline?.name ??
+              "ONEFORALL COLLECTION"}
           </span>
 
           <h1>{product.name}</h1>
@@ -178,18 +245,24 @@ export default function ProductDetails() {
 
                 <div className="quantity-control">
                   <button
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    type="button"
+                    onClick={() =>
+                      setQuantity((q) => Math.max(1, q - 1))
+                    }
                     disabled={quantity <= 1}
                     aria-label="Decrease quantity"
                   >
                     <Minus size={16} />
                   </button>
 
-                  <span>{quantity}</span>
+                  <span aria-live="polite">{quantity}</span>
 
                   <button
+                    type="button"
                     onClick={() =>
-                      setQuantity((q) => Math.min(product.stock, q + 1))
+                      setQuantity((q) =>
+                        Math.min(product.stock, q + 1)
+                      )
                     }
                     disabled={quantity >= product.stock}
                     aria-label="Increase quantity"
@@ -200,15 +273,21 @@ export default function ProductDetails() {
               </div>
 
               <button
+                type="button"
                 className="product-add-button"
                 onClick={handleAddToCart}
               >
                 <ShoppingBag size={18} />
-                Add to cart — {formatPrice(Number(product.price) * quantity)}
+                Add to cart —{" "}
+                {formatPrice(Number(product.price) * quantity)}
               </button>
 
               {added && (
-                <p className="product-added-message">
+                <p
+                  className="product-added-message"
+                  role="status"
+                  aria-live="polite"
+                >
                   Added to your cart successfully.
                 </p>
               )}

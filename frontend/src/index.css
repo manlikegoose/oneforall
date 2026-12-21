@@ -11,4 +11,175 @@
 @import "./styles/enquiries.css";
 @import "./styles/auth.css";
 @import "./styles/account.css";
+@import "./styles/discipline-nav.css";
 
+
+
+/* ONEFORALL Product Cards */
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: #25231f;
+}
+
+.product-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-card-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #eeeae3;
+}
+
+.product-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.product-card:hover .product-card-image img {
+  transform: scale(1.035);
+}
+
+.product-card-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  color: #76583f;
+}
+
+.product-card-placeholder span {
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.product-card-placeholder small {
+  font-size: 11px;
+  color: #887d70;
+}
+
+.product-featured-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 7px 11px;
+  background: #4b3528;
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.product-card-info {
+  padding-top: 14px;
+}
+
+.product-card-category {
+  margin: 0 0 6px;
+  color: #827568;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.product-card-info h3 {
+  margin: 0 0 8px;
+  color: #30271f;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.product-card-price {
+  margin: 0;
+  color: #4b3528;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.product-card-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid #4b3528;
+  background: #4b3528;
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.7px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.product-card-button:hover {
+  background: #76583f;
+  border-color: #76583f;
+}
+
+.product-card-button-added {
+  background: #f0e9df;
+  color: #4b3528;
+  border-color: #d8c6ad;
+}
+
+@media (max-width: 600px) {
+  .product-card-info h3 {
+    font-size: 14px;
+  }
+
+  .product-card-button {
+    padding: 11px 8px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card-image img,
+  .product-card-button {
+    transition: none;
+  }
+}
+.cart-item-image {
+  width: 110px;
+  min-width: 110px;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #f0e9df;
+  color: #76583f;
+  border-radius: 8px;
+}
+
+.cart-item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cart-item-total {
+  display: block;
+  margin-top: 10px;
+  color: #4b3528;
+}
+
+.quantity-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -1,14 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap');
 
 :root {
-  font-family: 'DM Sans', sans-serif;
-  color: var(--ink);
-  background: var(--paper);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  font-smooth: always;
-  font-optical-sizing: auto;
-  font-weight: 400;
+  --paper: #F0E9DF;
+  --ink: #4B3528;
+  --accent: #A66B45;
+  --muted: #82766B;
+  --line: rgba(75, 53, 40, 0.2);
+
+  --cognac: #A66B45;
+  --deep-cognac: #70452F;
 }
 
 * {
@@ -46,4 +46,8 @@ a {
 button {
   color: inherit;
   cursor: pointer;
+}
+.storefront-shell {
+  min-height: 100vh;
+  padding-bottom: 100px;
 }

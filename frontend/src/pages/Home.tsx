@@ -24,28 +24,25 @@ type ApiProduct = {
 
 const categories = [
   {
-    name: "Art",
-    description: "Artwork and creative expression",
-    image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=900",
-    link: "/shop?discipline=art",
-  },
-  {
-    name: "Interiors",
-    description: "Furniture and considered spaces",
-    image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900",
-    link: "/shop?discipline=interiors",
-  },
-  {
     name: "Architecture",
-    description: "Ideas, drawings and design concepts",
-    image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
+    description: "Spaces, structures and ideas shaped by thoughtful design.",
+    image:
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
     link: "/shop?discipline=architecture",
   },
   {
-    name: "Services",
-    description: "Professional design services",
-    image: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=900",
-    link: "/services",
+    name: "Food",
+    description: "Discover good food, thoughtful finds and everyday inspiration.",
+    image:
+      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=900",
+    link: "/shop?discipline=food",
+  },
+  {
+    name: "Clothing",
+    description: "Considered pieces for personal style and everyday living.",
+    image:
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900",
+    link: "/shop?discipline=clothing",
   },
 ];
 
@@ -101,6 +98,7 @@ function Home() {
       active = false;
     };
   }, []);
+
   async function handleNewsletterSubmit(
     event: React.FormEvent<HTMLFormElement>,
   ) {
@@ -157,56 +155,69 @@ function Home() {
   return (
     <>
       <main>
+        {/* HERO */}
         <section className="hero">
           <div className="hero-content">
             <p className="eyebrow">A WORLD OF DESIGN, IN ONE PLACE</p>
+
             <h1>
-              Spaces that
+              Thoughtful
               <br />
-              tell a story.
+              living, together.
             </h1>
+
             <p className="hero-description">
-              Discover art, interiors, architectural ideas and thoughtfully
-              selected objects for living.
+              Explore architecture, food and clothing through one considered
+              collection of products, ideas and inspiration.
             </p>
+
             <Link to="/shop" className="primary-button">
               Explore the collection <ArrowRight size={17} />
             </Link>
+
             <span className="hero-note">
               BASED IN KENYA · OPEN TO THE WORLD
             </span>
           </div>
+
           <div className="hero-image">
             <img
               src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1600"
-              alt="Warm contemporary interior with natural materials"
+              alt="Warm contemporary space with natural materials"
             />
+
             <div className="image-caption">
-              <span>01 / 04</span>
-              <span>Spaces for living</span>
+              <span>01 / 03</span>
+              <span>Thoughtful living</span>
             </div>
           </div>
         </section>
 
+        {/* INTRO */}
         <section className="intro-section" id="about">
           <p className="eyebrow">THE ONEFORALL POINT OF VIEW</p>
+
           <h2>
-            More than objects.
+            Different interests.
             <br />
-            <span>A way of seeing.</span>
+            <span>One point of view.</span>
           </h2>
+
           <p>
-            We bring together art, architecture, interiors and materials to make
-            discovering thoughtful design easier.
+            ONEFORALL brings architecture, food and clothing together in one
+            place, making it easier to discover considered products and ideas
+            for everyday life.
           </p>
         </section>
 
+        {/* DEPARTMENTS */}
         <section className="section" id="collections">
           <div className="section-heading">
             <div>
               <p className="eyebrow">EXPLORE OUR WORLD</p>
-              <h2>Discover by discipline</h2>
+              <h2>Discover our departments</h2>
             </div>
+
             <Link to="/shop" className="text-link">
               View everything <ArrowUpRight size={17} />
             </Link>
@@ -221,11 +232,16 @@ function Home() {
               >
                 <div className="category-image">
                   <img src={category.image} alt={category.name} />
-                  <span className="category-number">0{index + 1}</span>
+
+                  <span className="category-number">
+                    0{index + 1}
+                  </span>
+
                   <span className="category-arrow">
-                    <ArrowUpRight />
+                    <ArrowUpRight size={20} />
                   </span>
                 </div>
+
                 <h3>{category.name}</h3>
                 <p>{category.description}</p>
               </Link>
@@ -233,6 +249,7 @@ function Home() {
           </div>
         </section>
 
+        {/* FEATURED PRODUCTS */}
         {featuredProducts.length > 0 && (
           <section className="featured-section" id="shop">
             <div className="section-heading">
@@ -240,6 +257,7 @@ function Home() {
                 <p className="eyebrow">OBJECTS WITH INTENTION</p>
                 <h2>Selected for you</h2>
               </div>
+
               <Link to="/shop" className="text-link">
                 Explore the shop <ArrowUpRight size={17} />
               </Link>
@@ -253,70 +271,82 @@ function Home() {
           </section>
         )}
 
+        {/* SERVICES */}
         <section className="consultation-section" id="services">
           <div className="consultation-image">
             <img
               src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=1200"
-              alt="Beautifully designed contemporary living space"
+              alt="Thoughtfully designed contemporary living space"
             />
           </div>
+
           <div className="consultation-content">
-            <p className="eyebrow">DESIGN SERVICES</p>
+            <p className="eyebrow">BEYOND THE STORE</p>
+
             <h2>
-              Have a space
+              Bring your
               <br />
-              in mind?
+              ideas to life.
             </h2>
+
             <p>
-              From early ideas to considered design decisions, let's help bring
-              your vision into focus.
+              Looking for professional support with a project? Explore our
+              services and find out how we can help bring your ideas into focus.
             </p>
+
             <Link to="/services" className="primary-button">
               Explore services <ArrowRight size={17} />
             </Link>
           </div>
         </section>
 
+        {/* NEWSLETTER */}
         <section className="newsletter-section">
           <p className="eyebrow">A LITTLE INSPIRATION, DELIVERED</p>
 
           <h2>Stay in the picture.</h2>
 
-          <p>Discover new collections, ideas and stories from ONEFORALL.</p>
+          <p>
+            Discover new collections, ideas and stories from ONEFORALL.
+          </p>
 
-         <form onSubmit={handleNewsletterSubmit}>
-  <div className="newsletter-input-row">
-    <input
-      type="email"
-      placeholder="Your email address"
-      value={newsletterEmail}
-      onChange={(event) => setNewsletterEmail(event.target.value)}
-      required
-      disabled={newsletterLoading}
-      aria-label="Email address"
-    />
+          <form onSubmit={handleNewsletterSubmit}>
+            <div className="newsletter-input-row">
+              <input
+                type="email"
+                placeholder="Your email address"
+                value={newsletterEmail}
+                onChange={(event) => setNewsletterEmail(event.target.value)}
+                required
+                disabled={newsletterLoading}
+                aria-label="Email address"
+              />
 
-    <button
-      type="submit"
-      aria-label="Subscribe"
-      disabled={newsletterLoading}
-    >
-      {newsletterLoading ? "..." : <ArrowRight />}
-    </button>
-  </div>
+              <button
+                type="submit"
+                aria-label="Subscribe"
+                disabled={newsletterLoading}
+              >
+                {newsletterLoading ? "..." : <ArrowRight size={20} />}
+              </button>
+            </div>
 
-  <label className="newsletter-consent">
-    <input
-      type="checkbox"
-      checked={newsletterConsent}
-      onChange={(event) => setNewsletterConsent(event.target.checked)}
-      disabled={newsletterLoading}
-    />
-    <span>
-      I agree to receive newsletter updates from ONEFORALL.
-    </span>
-  </label>
-</form>
+            <label className="newsletter-consent">
+              <input
+                type="checkbox"
+                checked={newsletterConsent}
+                onChange={(event) =>
+                  setNewsletterConsent(event.target.checked)
+                }
+                disabled={newsletterLoading}
+              />
+
+              <span>
+                I agree to receive newsletter updates from ONEFORALL.
+              </span>
+            </label>
+          </form>
+
           {newsletterMessage && (
             <p
               className={`newsletter-message ${
@@ -330,12 +360,15 @@ function Home() {
         </section>
       </main>
 
+      {/* FOOTER */}
       <footer className="footer">
         <Link to="/" className="logo footer-logo">
           ONEFORALL<span>.</span>
-          <small>ART · DESIGN · LIVING</small>
+          <small>ARCHITECTURE · FOOD · CLOTHING</small>
         </Link>
+
         <p>Thoughtful design. One place.</p>
+
         <span>© 2026 ONEFORALL. All rights reserved.</span>
       </footer>
     </>

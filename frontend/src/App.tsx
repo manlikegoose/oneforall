@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "./context/CartContext";
 
 import InnerHeader from "./Components/InnerHeader";
+import DisciplineNav from "./Components/DisciplineNav";
 
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
@@ -32,22 +33,19 @@ import OrderConfirmation from "./pages/OrderConfirmation";
 import ResetPassword from "./pages/ResetPassword";
 import AdminEnquiries from "./pages/admin/AdminEnquiries";
 
-
-
-
-
 function AppContent() {
   return (
     <Routes>
       <Route
-  path="/order-confirmation/:orderId"
-  element={<OrderConfirmation />}
-/>
+        path="/order-confirmation/:orderId"
+        element={<OrderConfirmation />}
+      />
+
       {/* Customer storefront */}
       <Route
         path="/*"
         element={
-          <>
+          <div className="storefront-shell">
             <InnerHeader />
 
             <Routes>
@@ -66,29 +64,31 @@ function AppContent() {
               <Route path="/enquire" element={<ServiceEnquiry />} />
               <Route path="/account" element={<Account />} />
             </Routes>
-          </>
+
+            <DisciplineNav />
+          </div>
         }
       />
 
       {/* Administrator area */}
-            <Route
-              path="/admin"
-              element={
-                <AdminRoute>
-                  <AdminLayout />
-                </AdminRoute>
-              }
-            >
-              <Route index element={<AdminOverview />} />
-              <Route path="products" element={<AdminProducts />} />
-              <Route path="products/new" element={<AdminProductForm />} />
-              <Route path="products/:id/edit" element={<AdminProductEdit />} />
-              <Route path="orders" element={<AdminOrders />} />
-              <Route path="bookings" element={<AdminBookings />} />
-              <Route path="customers" element={<AdminCustomers />} />
-              <Route path="settings" element={<AdminSettings />} />
-              <Route path="enquiries" element={<AdminEnquiries />} />
-            </Route>
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminLayout />
+          </AdminRoute>
+        }
+      >
+        <Route index element={<AdminOverview />} />
+        <Route path="products" element={<AdminProducts />} />
+        <Route path="products/new" element={<AdminProductForm />} />
+        <Route path="products/:id/edit" element={<AdminProductEdit />} />
+        <Route path="orders" element={<AdminOrders />} />
+        <Route path="bookings" element={<AdminBookings />} />
+        <Route path="customers" element={<AdminCustomers />} />
+        <Route path="settings" element={<AdminSettings />} />
+        <Route path="enquiries" element={<AdminEnquiries />} />
+      </Route>
     </Routes>
   );
 }
@@ -96,11 +96,11 @@ function AppContent() {
 export default function App() {
   return (
     <AuthProvider>
-    <CartProvider>
-      <BrowserRouter>
-        <AppContent />
-      </BrowserRouter>
-    </CartProvider>
+      <CartProvider>
+        <BrowserRouter>
+          <AppContent />
+        </BrowserRouter>
+      </CartProvider>
     </AuthProvider>
   );
 }

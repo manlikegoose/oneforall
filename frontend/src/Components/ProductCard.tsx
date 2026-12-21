@@ -1,5 +1,7 @@
 
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import type { Product } from "../data/products";
 import { formatPrice } from "../data/products";
@@ -10,72 +12,80 @@ type Props = {
 
 export default function ProductCard({ product }: Props) {
   const { addToCart } = useCart();
+  const [added, setAdded] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  function handleAddToCart() {
+    addToCart(product);
+    setAdded(true);
+
+    window.setTimeout(() => {
+      setAdded(false);
+    }, 1800);
+  }
 
   return (
-    <article
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        minWidth: 0,
-        color: "#25231f",
-      }}
-    >
+    <article className="product-card">
       <Link
         to={`/product/${product.id}`}
-        style={{ color: "inherit", textDecoration: "none" }}
+        className="product-card-link"
+        aria-label={`View ${product.name}`}
       >
-        <div
-          style={{
-            width: "100%",
-            aspectRatio: "4 / 5",
-            background: "#eeeae3",
-            overflow: "hidden",
-          }}
-        >
-          {product.image ? (
+        <div className="product-card-image">
+          {product.image && !imageFailed ? (
             <img
               src={product.image}
               alt={product.name}
               loading="lazy"
-              style={{
-                display: "block",
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-              }}
-              onError={(event) => {
-                event.currentTarget.style.display = "none";
-              }}
+              onError={() => setImageFailed(true)}
             />
           ) : (
-            <div style={{ padding: 20 }}>Image coming soon</div>
+            <div className="product-card-placeholder">
+              <ShoppingBag size={30} strokeWidth={1.2} />
+              <span>ONEFORALL</span>
+              <small>Image coming soon</small>
+            </div>
+          )}
+
+          {product.featured && (
+            <span className="product-featured-label">
+              Featured
+            </span>
           )}
         </div>
 
-        <div style={{ paddingTop: 14 }}>
-          <p style={{ margin: "0 0 6px", fontSize: 12, color: "#777" }}>
+        <div className="product-card-info">
+          <p className="product-card-category">
             {product.category}
           </p>
-          <h3 style={{ margin: "0 0 8px", fontSize: 17 }}>
-            {product.name}
-          </h3>
-          <p style={{ margin: 0 }}>{formatPrice(product.price)}</p>
+
+          <h3>{product.name}</h3>
+
+          <p className="product-card-price">
+            {formatPrice(product.price)}
+          </p>
         </div>
       </Link>
 
       <button
         type="button"
-        onClick={() => addToCart(product)}
-        style={{
-          marginTop: 14,
-          padding: "12px 16px",
-          background: "#25231f",
-          color: "#fff",
-          border: 0,
-          cursor: "pointer",
-        }}
+        className={`product-card-button ${
+          added ? "product-card-button-added" : ""
+        }`}
+        onClick={handleAddToCart}
+        aria-label={`Add ${product.name} to cart`}
       >
-        Add to cart
+        {added ? (
+          <>
+            <Check size={16} />
+            Added to cart
+          </>
+        ) : (
+          <>
+            <ShoppingBag size={16} />
+            Add to cart
+          </>
+        )}
       </button>
     </article>
   );

@@ -10,6 +10,7 @@ const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/admi
 type Discipline = {
   id: string;
   name: string;
+  slug: string;
 };
 
 type Category = {
@@ -257,20 +258,31 @@ export default function AdminProductForm() {
                 </select>
               </label>
 
-              <label className="catalogue-field">
-                <span>Category</span>
-                <select
-                  value={categoryId}
-                  onChange={(event) => setCategoryId(event.target.value)}
-                >
-                  <option value="">No category</option>
-                  {availableCategories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+<label className="catalogue-field">
+  <span>
+    {disciplines.find((item) => item.id === disciplineId)?.slug === "architecture"
+      ? "Architecture category"
+      : "Category (optional)"}
+  </span>
+
+  <select
+    value={categoryId}
+    onChange={(event) => setCategoryId(event.target.value)}
+    disabled={availableCategories.length === 0}
+  >
+    <option value="">
+      {availableCategories.length > 0
+        ? "Select category"
+        : "No categories for this department"}
+    </option>
+
+    {availableCategories.map((category) => (
+      <option key={category.id} value={category.id}>
+        {category.name}
+      </option>
+    ))}
+  </select>
+</label>
             </div>
           </section>
 

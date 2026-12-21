@@ -7,6 +7,7 @@ export interface Product {
   image: string;
   description: string;
   featured?: boolean;
+  stock?: number;
 }
 
 export const products: Product[] = [

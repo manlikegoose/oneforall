@@ -2,6 +2,7 @@
 import { Router, type Request, type Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
+import { processMpesaCallbacks } from "../lib/mpesa-callback.service.js";
 import {
   initiateStkPush,
   normalizeMpesaPhone,
@@ -12,18 +13,27 @@ const router = Router();
 router.use(requireAuth);
 
 router.post("/stk-push", async (req: Request, res: Response) => {
+  let stkRequestAccepted = false;
+
   try {
     const userId = res.locals.user?.id;
+
     const { orderId, phone } = req.body as {
       orderId?: string;
       phone?: string;
     };
 
     if (!userId) {
-      return res.status(401).json({ message: "Authentication required." });
+      return res.status(401).json({
+        message: "Authentication required.",
+      });
     }
 
-    if (typeof orderId !== "string" || typeof phone !== "string") {
+    if (
+      typeof orderId !== "string" ||
+      !orderId.trim() ||
+      typeof phone !== "string"
+    ) {
       return res.status(400).json({
         message: "Order ID and phone number are required.",
       });
@@ -43,7 +53,9 @@ router.post("/stk-push", async (req: Request, res: Response) => {
         userId,
         status: "PENDING",
       },
-      include: { payments: true },
+      include: {
+        payments: true,
+      },
     });
 
     if (!order) {
@@ -69,16 +81,14 @@ router.post("/stk-push", async (req: Request, res: Response) => {
 
     const amount = Number(order.total.toString());
 
-    if (
-      !Number.isSafeInteger(amount) ||
-      amount <= 0
-    ) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       return res.status(400).json({
-        message: "Payment amount must be a positive whole number of shillings.",
+        message:
+          "Payment amount must be a positive whole number of shillings.",
       });
     }
 
-    // Atomically claim this payment before contacting Safaricom.
+    // Atomically claim the payment to prevent duplicate STK requests.
     const claimed = await prisma.payment.updateMany({
       where: {
         id: payment.id,
@@ -98,8 +108,7 @@ router.post("/stk-push", async (req: Request, res: Response) => {
       });
     }
 
-    // If the network times out, keep the claim. This avoids accidentally
-    // sending a second prompt when the first request may have reached Safaricom.
+    // Send the STK push request to Safaricom.
     const result = await initiateStkPush({
       phone: normalizedPhone,
       amount,
@@ -107,22 +116,64 @@ router.post("/stk-push", async (req: Request, res: Response) => {
       transactionDescription: `Order ${order.orderNumber}`,
     });
 
+    // Safaricom accepted the request.
+    stkRequestAccepted = true;
+
+    // Validate the checkout reference before using it.
+    const checkoutRequestId = result.CheckoutRequestID;
+
+    if (
+      typeof checkoutRequestId !== "string" ||
+      !checkoutRequestId.trim()
+    ) {
+      console.error(
+        "Safaricom accepted the STK request but returned no valid CheckoutRequestID.",
+      );
+
+      return res.status(502).json({
+        message:
+          "Safaricom may have accepted the payment request, but its confirmation reference is missing. Do not retry; contact the studio to check the payment status.",
+      });
+    }
+
+    // Save Safaricom's references.
     await prisma.payment.update({
-      where: { id: payment.id },
+      where: {
+        id: payment.id,
+      },
       data: {
-        checkoutRequestId: result.CheckoutRequestID,
+        checkoutRequestId,
         providerReference: result.MerchantRequestID,
       },
     });
 
+    // Process callbacks that arrived before the checkout ID was saved.
+    // A callback-processing failure must not make an accepted STK request
+    // appear to have failed.
+    try {
+      await processMpesaCallbacks(checkoutRequestId);
+    } catch (callbackError) {
+      console.error(
+        "Could not process an early M-Pesa callback:",
+        callbackError,
+      );
+    }
+
     return res.status(200).json({
       message: "Payment prompt sent. Check your phone.",
       paymentId: payment.id,
-      checkoutRequestId: result.CheckoutRequestID,
+      checkoutRequestId,
       customerMessage: result.CustomerMessage,
     });
   } catch (error) {
     console.error("STK Push error:", error);
+
+    if (stkRequestAccepted) {
+      return res.status(200).json({
+        message:
+          "Your payment prompt was accepted. Check your phone. Payment confirmation is still being processed.",
+      });
+    }
 
     return res.status(502).json({
       message:

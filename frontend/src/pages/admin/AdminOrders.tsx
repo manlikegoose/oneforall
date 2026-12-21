@@ -3,26 +3,49 @@ import { useEffect, useState } from "react";
 
 const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/admin/orders`;
 
-type Order = {
+type OrderItem = {
+  id: string;
+  quantity: number;
+  product?: {
+    name?: string;
+  } | null;
+  name?: string;
+};
+
+type Payment = {
   id: string;
   status: string;
+  amount: number | string;
+  provider?: string;
+  method?: string;
+  payerPhone?: string | null;
+  providerReference?: string | null;
+  checkoutRequestId?: string | null;
+};
+
+type Order = {
+  id: string;
+  orderNumber?: string;
+  status: string;
+  subtotal?: number | string;
+  deliveryFee?: number | string;
   total: number | string;
   createdAt: string;
   user: {
     name: string;
     email: string;
   };
-  items: {
-    id: string;
-    quantity: number;
-    name?: string;
-  }[];
-  payments: {
-    id: string;
-    status: string;
-    amount: number | string;
-    method: string;
-  }[];
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  deliveryCounty?: string | null;
+  deliveryTown?: string | null;
+  deliveryArea?: string | null;
+  deliveryAddress?: string | null;
+  deliveryApartment?: string | null;
+  deliveryLandmark?: string | null;
+  deliveryInstructions?: string | null;
+  items: OrderItem[];
+  payments: Payment[];
 };
 
 const statuses = [
@@ -33,6 +56,10 @@ const statuses = [
   "DELIVERED",
   "CANCELLED",
 ];
+
+function money(value: number | string | undefined) {
+  return `KSh ${Number(value ?? 0).toLocaleString()}`;
+}
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -58,7 +85,7 @@ export default function AdminOrders() {
       setOrders(data.orders ?? []);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong."
+        err instanceof Error ? err.message : "Something went wrong.",
       );
     } finally {
       setLoading(false);
@@ -89,12 +116,12 @@ export default function AdminOrders() {
 
       setOrders((current) =>
         current.map((order) =>
-          order.id === id ? { ...order, status } : order
-        )
+          order.id === id ? { ...order, status } : order,
+        ),
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to update order."
+        err instanceof Error ? err.message : "Unable to update order.",
       );
     } finally {
       setUpdating("");
@@ -110,8 +137,12 @@ export default function AdminOrders() {
           <p>Manage customer orders and fulfilment.</p>
         </div>
 
-        <button className="admin-button" onClick={loadOrders}>
-          Refresh
+        <button
+          className="admin-button"
+          onClick={loadOrders}
+          disabled={loading}
+        >
+          {loading ? "Loading..." : "Refresh"}
         </button>
       </div>
 
@@ -130,43 +161,107 @@ export default function AdminOrders() {
               <div className="admin-order-top">
                 <div>
                   <p className="admin-eyebrow">
-                    ORDER #{order.id.slice(-8)}
+                    ORDER #{order.orderNumber || order.id.slice(-8)}
                   </p>
-                  <h3>{order.user.name}</h3>
-                  <p>{order.user.email}</p>
+                  <h3>{order.user?.name || "Customer"}</h3>
+                  <p>{order.user?.email || "No email available"}</p>
                   <p>
-                    {new Date(order.createdAt).toLocaleDateString()}
+                    {new Date(order.createdAt).toLocaleString()}
                   </p>
                 </div>
 
                 <div className="admin-order-total">
-                  <strong>
-                    KSh {Number(order.total).toLocaleString()}
-                  </strong>
+                  <strong>{money(order.total)}</strong>
                   <span>{order.items.length} item(s)</span>
                 </div>
               </div>
 
               <div className="admin-order-items">
+                <strong>Ordered items</strong>
                 {order.items.map((item) => (
                   <p key={item.id}>
-                    {item.name || "Product"} · Quantity: {item.quantity}
+                    {item.product?.name || item.name || "Product"} ·
+                    Quantity: {item.quantity}
                   </p>
                 ))}
               </div>
 
               <div className="admin-order-payments">
                 <strong>Payments</strong>
+
                 {order.payments.length === 0 ? (
                   <p>No payment recorded.</p>
                 ) : (
                   order.payments.map((payment) => (
-                    <p key={payment.id}>
-                      {payment.method} · {payment.status} · KSh{" "}
-                      {Number(payment.amount).toLocaleString()}
-                    </p>
+                    <div key={payment.id}>
+                      <p>
+                        {payment.provider || payment.method || "Payment"} ·
+                        {" "}{payment.status} · {money(payment.amount)}
+                      </p>
+
+                      {payment.payerPhone && (
+                        <p>
+                          M-Pesa phone: {payment.payerPhone}
+                        </p>
+                      )}
+
+                      {payment.providerReference && (
+                        <p>
+                          Provider reference: {payment.providerReference}
+                        </p>
+                      )}
+
+                      {payment.checkoutRequestId && (
+                        <p>
+                          Checkout request: {payment.checkoutRequestId}
+                        </p>
+                      )}
+                    </div>
                   ))
                 )}
+              </div>
+
+              <div className="admin-order-delivery">
+                <strong>Delivery details</strong>
+
+                <p>
+                  Recipient: {order.recipientName || "Not provided"}
+                </p>
+                <p>
+                  Contact: {order.recipientPhone || "Not provided"}
+                </p>
+                <p>
+                  County: {order.deliveryCounty || "Not provided"}
+                </p>
+                <p>
+                  Town: {order.deliveryTown || "Not provided"}
+                </p>
+                <p>
+                  Estate / Area: {order.deliveryArea || "Not provided"}
+                </p>
+                <p>
+                  Address: {order.deliveryAddress || "Not provided"}
+                </p>
+
+                {order.deliveryApartment && (
+                  <p>Apartment / Unit: {order.deliveryApartment}</p>
+                )}
+
+                <p>
+                  Landmark: {order.deliveryLandmark || "Not provided"}
+                </p>
+
+                {order.deliveryInstructions && (
+                  <p>
+                    Delivery instructions: {order.deliveryInstructions}
+                  </p>
+                )}
+              </div>
+
+              <div className="admin-order-summary">
+                <p>Subtotal: {money(order.subtotal)}</p>
+                <p>Delivery fee: {money(order.deliveryFee)}</p>
+                <strong>Total: {money(order.total)}</strong>
               </div>
 
               <div className="admin-order-actions">

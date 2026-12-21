@@ -25,7 +25,7 @@ export default function InnerHeader() {
     <header className="site-header">
       <Link to="/" className="logo" onClick={closeMenu}>
         ONEFORALL
-        <small>ARCHITECTURE · INTERIORS · OBJECTS</small>
+        <small>ARCHITECTURE · FOOD · CLOTHING</small>
       </Link>
 
       <button

@@ -42,6 +42,17 @@ function getStorageKey(userId: string | null): string {
     : GUEST_STORAGE_KEY;
 }
 
+function getStockLimit(product: Product): number {
+  if (
+    typeof product.stock !== "number" ||
+    !Number.isFinite(product.stock)
+  ) {
+    return Infinity;
+  }
+
+  return Math.max(0, Math.floor(product.stock));
+}
+
 function loadCart(storageKey: string): CartItem[] {
   try {
     const saved = localStorage.getItem(storageKey);
@@ -71,9 +82,13 @@ function loadCart(storageKey: string): CartItem[] {
           return null;
         }
 
+        const stockLimit = getStockLimit(product as Product);
+
+        if (stockLimit < 1) return null;
+
         return {
           product: product as Product,
-          quantity,
+          quantity: Math.min(quantity, stockLimit),
         };
       })
       .filter((item): item is CartItem => item !== null);
@@ -90,7 +105,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [readyKey, setReadyKey] = useState<string | null>(null);
 
-  // Load the correct cart whenever the authenticated account changes.
   useEffect(() => {
     if (authLoading) return;
 
@@ -99,16 +113,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setReadyKey(storageKey);
   }, [authLoading, storageKey]);
 
-  // Never save until the correct account's cart has loaded.
   useEffect(() => {
     if (authLoading || readyKey !== storageKey) return;
 
-    localStorage.setItem(storageKey, JSON.stringify(items));
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(items));
+    } catch (error) {
+      console.error("Unable to save cart:", error);
+    }
   }, [items, storageKey, readyKey, authLoading]);
 
   const addToCart = useCallback(
     (product: Product, quantity = 1) => {
-      const amount = Math.max(1, Math.floor(quantity));
+      const stockLimit = getStockLimit(product);
+
+      if (stockLimit < 1) return;
+
+      const amount = Math.max(
+        1,
+        Math.floor(Number.isFinite(quantity) ? quantity : 1)
+      );
 
       setItems((current) => {
         const existing = current.find(
@@ -118,12 +142,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (existing) {
           return current.map((item) =>
             item.product.id === product.id
-              ? { ...item, quantity: item.quantity + amount }
+              ? {
+                  ...item,
+                  product,
+                  quantity: Math.min(
+                    item.quantity + amount,
+                    stockLimit
+                  ),
+                }
               : item
           );
         }
 
-        return [...current, { product, quantity: amount }];
+        return [
+          ...current,
+          {
+            product,
+            quantity: Math.min(amount, stockLimit),
+          },
+        ];
       });
     },
     []
@@ -138,7 +175,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const updateQuantity = useCallback((id: string, quantity: number) => {
     const amount = Math.floor(quantity);
 
-    if (amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       setItems((current) =>
         current.filter((item) => item.product.id !== id)
       );
@@ -146,11 +183,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     setItems((current) =>
-      current.map((item) =>
-        item.product.id === id
-          ? { ...item, quantity: amount }
-          : item
-      )
+      current.map((item) => {
+        if (item.product.id !== id) return item;
+
+        const stockLimit = getStockLimit(item.product);
+
+        if (stockLimit < 1) return null;
+
+        return {
+          ...item,
+          quantity: Math.min(amount, stockLimit),
+        };
+      }).filter((item): item is CartItem => item !== null)
     );
   }, []);
 
@@ -210,3 +254,4 @@ export function useCart() {
 
   return context;
 }
+

@@ -19,6 +19,30 @@ type ApiResponse = {
   amount?: string;
 };
 
+type DeliveryDetails = {
+  recipientName: string;
+  recipientPhone: string;
+  deliveryCounty: string;
+  deliveryTown: string;
+  deliveryArea: string;
+  deliveryAddress: string;
+  deliveryApartment: string;
+  deliveryLandmark: string;
+  deliveryInstructions: string;
+};
+
+const initialDelivery: DeliveryDetails = {
+  recipientName: "",
+  recipientPhone: "",
+  deliveryCounty: "",
+  deliveryTown: "",
+  deliveryArea: "",
+  deliveryAddress: "",
+  deliveryApartment: "",
+  deliveryLandmark: "",
+  deliveryInstructions: "",
+};
+
 async function readResponse(response: Response): Promise<ApiResponse> {
   const data = await response.json().catch(() => ({}));
 
@@ -33,6 +57,7 @@ export default function Checkout() {
   const { cart, subtotal, clearCart } = useCart();
   const navigate = useNavigate();
 
+  const [delivery, setDelivery] = useState<DeliveryDetails>(initialDelivery);
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState("");
@@ -42,6 +67,16 @@ export default function Checkout() {
   const [paymentStatus, setPaymentStatus] = useState("");
   const [orderStatus, setOrderStatus] = useState("");
   const [paymentAttempted, setPaymentAttempted] = useState(false);
+
+  function updateDelivery(
+    field: keyof DeliveryDetails,
+    value: string,
+  ) {
+    setDelivery((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  }
 
   useEffect(() => {
     if (!orderId || !paymentAttempted) return;
@@ -54,6 +89,7 @@ export default function Checkout() {
       if (!active || checking) return;
 
       checking = true;
+      let continuePolling = true;
 
       try {
         const response = await fetch(
@@ -72,6 +108,7 @@ export default function Checkout() {
         setOrderNumber(data.orderNumber || "");
 
         if (currentPaymentStatus === "SUCCESSFUL") {
+          continuePolling = false;
           setMessage("Payment confirmed. Your order is being prepared.");
           clearCart();
 
@@ -84,6 +121,7 @@ export default function Checkout() {
         }
 
         if (currentPaymentStatus === "FAILED") {
+          continuePolling = false;
           setMessage(
             "The payment was not completed. Please contact the studio for assistance.",
           );
@@ -97,7 +135,7 @@ export default function Checkout() {
         checking = false;
       }
 
-      if (active) {
+      if (active && continuePolling) {
         timer = setTimeout(checkStatus, 4000);
       }
     };
@@ -131,6 +169,17 @@ export default function Checkout() {
             productId: item.product.id,
             quantity: item.quantity,
           })),
+          delivery: {
+            recipientName: delivery.recipientName.trim(),
+            recipientPhone: delivery.recipientPhone.trim(),
+            deliveryCounty: delivery.deliveryCounty.trim(),
+            deliveryTown: delivery.deliveryTown.trim(),
+            deliveryArea: delivery.deliveryArea.trim(),
+            deliveryAddress: delivery.deliveryAddress.trim(),
+            deliveryApartment: delivery.deliveryApartment.trim(),
+            deliveryLandmark: delivery.deliveryLandmark.trim(),
+            deliveryInstructions: delivery.deliveryInstructions.trim(),
+          },
         }),
       });
 
@@ -211,17 +260,36 @@ export default function Checkout() {
             <form onSubmit={handleSubmit}>
               <div className="checkout-section-heading">
                 <span>01</span>
-                <h2>M-Pesa information</h2>
+                <h2>Recipient information</h2>
               </div>
 
               <div className="checkout-fields">
                 <label>
-                  M-Pesa phone number
+                  Recipient's full name
+                  <input
+                    type="text"
+                    value={delivery.recipientName}
+                    onChange={(event) =>
+                      updateDelivery("recipientName", event.target.value)
+                    }
+                    placeholder="Full name"
+                    maxLength={100}
+                    autoComplete="name"
+                    required
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  Recipient's contact number
                   <input
                     type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
+                    value={delivery.recipientPhone}
+                    onChange={(event) =>
+                      updateDelivery("recipientPhone", event.target.value)
+                    }
                     placeholder="07XX XXX XXX"
+                    autoComplete="tel"
                     required
                     disabled={loading}
                   />
@@ -230,6 +298,144 @@ export default function Checkout() {
 
               <div className="checkout-section-heading">
                 <span>02</span>
+                <h2>Delivery address</h2>
+              </div>
+
+              <div className="checkout-fields">
+                <label>
+                  County
+                  <input
+                    type="text"
+                    value={delivery.deliveryCounty}
+                    onChange={(event) =>
+                      updateDelivery("deliveryCounty", event.target.value)
+                    }
+                    placeholder="e.g. Nairobi"
+                    maxLength={100}
+                    autoComplete="address-level1"
+                    required
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  Town or city
+                  <input
+                    type="text"
+                    value={delivery.deliveryTown}
+                    onChange={(event) =>
+                      updateDelivery("deliveryTown", event.target.value)
+                    }
+                    placeholder="e.g. Nairobi"
+                    maxLength={100}
+                    autoComplete="address-level2"
+                    required
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  Estate or neighbourhood
+                  <input
+                    type="text"
+                    value={delivery.deliveryArea}
+                    onChange={(event) =>
+                      updateDelivery("deliveryArea", event.target.value)
+                    }
+                    placeholder="Estate or neighbourhood"
+                    maxLength={150}
+                    required
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  Street, building or house address
+                  <input
+                    type="text"
+                    value={delivery.deliveryAddress}
+                    onChange={(event) =>
+                      updateDelivery("deliveryAddress", event.target.value)
+                    }
+                    placeholder="Street, building or house"
+                    maxLength={250}
+                    autoComplete="street-address"
+                    required
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  Apartment, floor or unit (optional)
+                  <input
+                    type="text"
+                    value={delivery.deliveryApartment}
+                    onChange={(event) =>
+                      updateDelivery("deliveryApartment", event.target.value)
+                    }
+                    placeholder="Apartment or unit number"
+                    maxLength={100}
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  Nearby landmark
+                  <input
+                    type="text"
+                    value={delivery.deliveryLandmark}
+                    onChange={(event) =>
+                      updateDelivery("deliveryLandmark", event.target.value)
+                    }
+                    placeholder="A nearby recognisable place"
+                    maxLength={200}
+                    required
+                    disabled={loading}
+                  />
+                </label>
+
+                <label>
+                  Additional delivery instructions (optional)
+                  <textarea
+                    value={delivery.deliveryInstructions}
+                    onChange={(event) =>
+                      updateDelivery("deliveryInstructions", event.target.value)
+                    }
+                    placeholder="Any helpful directions for the delivery team"
+                    maxLength={500}
+                    rows={3}
+                    disabled={loading}
+                  />
+                </label>
+              </div>
+
+              <div className="checkout-section-heading">
+                <span>03</span>
+                <h2>M-Pesa information</h2>
+              </div>
+
+              <div className="checkout-fields">
+                <label>
+                  M-Pesa payment phone number
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="07XX XXX XXX"
+                    autoComplete="tel"
+                    required
+                    disabled={loading}
+                  />
+                </label>
+              </div>
+
+              <p className="checkout-payment-note">
+                The M-Pesa prompt will be sent to this number. It can be
+                different from the recipient's contact number.
+              </p>
+
+              <div className="checkout-section-heading">
+                <span>04</span>
                 <h2>Payment method</h2>
               </div>
 
@@ -243,8 +449,8 @@ export default function Checkout() {
               </div>
 
               <p className="checkout-payment-note">
-                An M-Pesa payment prompt will be sent to your phone. Follow the
-                instructions on your device.
+                Follow the payment instructions on your phone to complete
+                your order.
               </p>
 
               <button
@@ -327,7 +533,8 @@ export default function Checkout() {
           </div>
 
           <p className="checkout-summary-note">
-            Final prices and stock are verified by the server.
+            Delivery fee is currently KSh 0. Final prices and stock are
+            verified by the server.
           </p>
 
           <Link to="/cart" className="checkout-back">
