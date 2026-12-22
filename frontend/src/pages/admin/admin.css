@@ -1417,3 +1417,23 @@
     width: 100%;
   }
 }
+.admin-delete-button {
+  border: 1px solid #a34e3f;
+  background: transparent;
+  color: #a34e3f;
+  border-radius: 6px;
+  padding: 8px 13px;
+  cursor: pointer;
+  font: inherit;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.admin-delete-button:hover:not(:disabled) {
+  background: #a34e3f;
+  color: #fff;
+}
+
+.admin-delete-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

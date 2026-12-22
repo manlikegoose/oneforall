@@ -21,10 +21,12 @@ export default function AdminProducts() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("ALL");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function loadProducts() {
     try {
       setLoading(true);
+
       const response = await fetch(`${API}/api/admin/products`, {
         credentials: "include",
       });
@@ -64,6 +66,40 @@ export default function AdminProducts() {
     }
   }
 
+  async function deleteProduct(product: Product) {
+    const confirmed = window.confirm(
+      `Permanently delete "${product.name}"?\n\nThis action cannot be undone. Products with order history must be archived instead.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(product.id);
+
+      const response = await fetch(
+        `${API}/api/admin/products/${product.id}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not delete product.");
+      }
+
+      setProducts((current) =>
+        current.filter((item) => item.id !== product.id)
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Delete failed.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   const visibleProducts =
     filter === "ALL"
       ? products
@@ -98,15 +134,26 @@ export default function AdminProducts() {
         {visibleProducts.map((product) => (
           <article className="admin-product-row" key={product.id}>
             {product.images[0] ? (
-              <img src={product.images.find((image) => image.isCover)?.url ?? product.images[0].url} alt={product.name} />
+              <img
+                src={
+                  product.images.find((image) => image.isCover)?.url ??
+                  product.images[0].url
+                }
+                alt={product.name}
+              />
             ) : (
               <div className="admin-product-placeholder">No image</div>
             )}
 
             <div className="admin-product-info">
               <h3>{product.name}</h3>
-              <p>{product.discipline.name} · {product.category?.name ?? "Uncategorised"}</p>
-              <strong>KSh {Number(product.price).toLocaleString("en-KE")}</strong>
+              <p>
+                {product.discipline.name} ·{" "}
+                {product.category?.name ?? "Uncategorised"}
+              </p>
+              <strong>
+                KSh {Number(product.price).toLocaleString("en-KE")}
+              </strong>
               <small>Stock: {product.stock}</small>
             </div>
 
@@ -134,6 +181,15 @@ export default function AdminProducts() {
                   Restore
                 </button>
               )}
+
+              <button
+                type="button"
+                className="admin-delete-button"
+                disabled={deletingId === product.id}
+                onClick={() => deleteProduct(product)}
+              >
+                {deletingId === product.id ? "Deleting..." : "Delete"}
+              </button>
             </div>
           </article>
         ))}
