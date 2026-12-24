@@ -11,15 +11,96 @@ const ALLOWED_TIMES = ["09:00", "11:00", "13:00", "15:00"] as const;
 const CONSULTATION_DURATION_MINUTES = 90;
 const NAIROBI_OFFSET = "+03:00";
 
+// Customer profile
+router.get("/profile", async (req: Request, res: Response) => {
+  try {
+    const userId = res.locals.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Authentication required." });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "Customer account not found." });
+    }
+
+    return res.json({ user });
+  } catch (error) {
+    console.error("Customer profile error:", error);
+    return res.status(500).json({ message: "Could not retrieve your details." });
+  }
+});
+
+// Update customer profile
+router.patch("/profile", async (req: Request, res: Response) => {
+  try {
+    const userId = res.locals.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Authentication required." });
+    }
+
+    const { name, phone } = req.body ?? {};
+
+    if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 100) {
+      return res.status(400).json({
+        message: "Name must be between 2 and 100 characters.",
+      });
+    }
+
+    if (
+      phone !== undefined &&
+      phone !== null &&
+      (typeof phone !== "string" || phone.trim().length > 30)
+    ) {
+      return res.status(400).json({ message: "Please provide a valid phone number." });
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: name.trim(),
+        phone: typeof phone === "string" && phone.trim()
+          ? phone.trim()
+          : null,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        createdAt: true,
+      },
+    });
+
+    return res.json({
+      message: "Your details have been updated.",
+      user,
+    });
+  } catch (error) {
+    console.error("Customer profile update error:", error);
+    return res.status(500).json({ message: "Could not update your details." });
+  }
+});
+
 // Customer order history
 router.get("/orders", async (req: Request, res: Response) => {
   try {
     const userId = res.locals.user?.id;
 
     if (!userId) {
-      return res.status(401).json({
-        message: "Authentication required.",
-      });
+      return res.status(401).json({ message: "Authentication required." });
     }
 
     const orders = await prisma.order.findMany({
@@ -43,7 +124,7 @@ router.get("/orders", async (req: Request, res: Response) => {
           },
         },
         payments: {
-          where: { provider: "MPESA" },
+          where: { provider: { in: ["MPESA", "POCHI"] } },
           orderBy: { createdAt: "desc" },
           take: 1,
           select: {
@@ -58,10 +139,7 @@ router.get("/orders", async (req: Request, res: Response) => {
     return res.json({ orders });
   } catch (error) {
     console.error("Customer orders error:", error);
-
-    return res.status(500).json({
-      message: "Could not retrieve your orders.",
-    });
+    return res.status(500).json({ message: "Could not retrieve your orders." });
   }
 });
 
@@ -71,9 +149,7 @@ router.get("/bookings", async (req: Request, res: Response) => {
     const userId = res.locals.user?.id;
 
     if (!userId) {
-      return res.status(401).json({
-        message: "Authentication required.",
-      });
+      return res.status(401).json({ message: "Authentication required." });
     }
 
     const bookings = await prisma.booking.findMany({
@@ -84,10 +160,7 @@ router.get("/bookings", async (req: Request, res: Response) => {
     return res.json({ bookings });
   } catch (error) {
     console.error("Customer bookings error:", error);
-
-    return res.status(500).json({
-      message: "Could not retrieve your bookings.",
-    });
+    return res.status(500).json({ message: "Could not retrieve your bookings." });
   }
 });
 
@@ -97,26 +170,13 @@ router.post("/bookings", async (req: Request, res: Response, next) => {
     const userId = res.locals.user?.id;
 
     if (!userId) {
-      return res.status(401).json({
-        message: "Authentication required.",
-      });
+      return res.status(401).json({ message: "Authentication required." });
     }
 
-    const {
-      date,
-      time,
-      phone,
-      projectLocation,
-      projectDetails,
-    } = req.body ?? {};
+    const { date, time, phone, projectLocation, projectDetails } = req.body ?? {};
 
-    if (
-      typeof date !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date)
-    ) {
-      return res.status(400).json({
-        message: "Please provide a valid appointment date.",
-      });
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ message: "Please provide a valid appointment date." });
     }
 
     const [year, month, day] = date.split("-").map(Number);
@@ -127,9 +187,7 @@ router.post("/bookings", async (req: Request, res: Response, next) => {
       calendarCheck.getUTCMonth() !== month - 1 ||
       calendarCheck.getUTCDate() !== day
     ) {
-      return res.status(400).json({
-        message: "Please provide a valid calendar date.",
-      });
+      return res.status(400).json({ message: "Please provide a valid calendar date." });
     }
 
     if (
@@ -142,9 +200,7 @@ router.post("/bookings", async (req: Request, res: Response, next) => {
     }
 
     if (typeof phone !== "string" || !phone.trim() || phone.length > 200) {
-      return res.status(400).json({
-        message: "Please provide a valid phone number.",
-      });
+      return res.status(400).json({ message: "Please provide a valid phone number." });
     }
 
     if (
@@ -161,18 +217,13 @@ router.post("/bookings", async (req: Request, res: Response, next) => {
       projectLocation !== undefined &&
       (typeof projectLocation !== "string" || projectLocation.length > 200)
     ) {
-      return res.status(400).json({
-        message: "Please provide a valid project location.",
-      });
+      return res.status(400).json({ message: "Please provide a valid project location." });
     }
 
-    // Nairobi uses UTC+3. The client never supplies the actual start/end timestamps.
     const startsAt = new Date(`${date}T${time}:00${NAIROBI_OFFSET}`);
 
     if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() <= Date.now()) {
-      return res.status(400).json({
-        message: "Please select a future appointment time.",
-      });
+      return res.status(400).json({ message: "Please select a future appointment time." });
     }
 
     const endsAt = new Date(
@@ -182,16 +233,12 @@ router.post("/bookings", async (req: Request, res: Response, next) => {
     const notes = [
       "Studio Consultation — 90 minutes",
       `Customer phone: ${phone.trim()}`,
-      projectLocation?.trim()
-        ? `Project location: ${projectLocation.trim()}`
-        : null,
+      projectLocation?.trim() ? `Project location: ${projectLocation.trim()}` : null,
       `Project details: ${projectDetails.trim()}`,
     ]
       .filter(Boolean)
       .join("\n\n");
 
-    // Lock this exact slot while checking and creating the booking.
-    // This prevents two simultaneous requests from reserving the same slot.
     const booking = await prisma.$transaction(async (tx) => {
       const lockKey = `oneforall-consultation:${startsAt.toISOString()}`;
 
@@ -201,30 +248,17 @@ router.post("/bookings", async (req: Request, res: Response, next) => {
 
       const existingBooking = await tx.booking.findFirst({
         where: {
-          status: {
-            in: ["PENDING", "CONFIRMED"],
-          },
-          startsAt: {
-            lt: endsAt,
-          },
-          endsAt: {
-            gt: startsAt,
-          },
+          status: { in: ["PENDING", "CONFIRMED"] },
+          startsAt: { lt: endsAt },
+          endsAt: { gt: startsAt },
         },
         select: { id: true },
       });
 
-      if (existingBooking) {
-        return null;
-      }
+      if (existingBooking) return null;
 
       return tx.booking.create({
-        data: {
-          userId,
-          startsAt,
-          endsAt,
-          notes,
-        },
+        data: { userId, startsAt, endsAt, notes },
       });
     });
 
