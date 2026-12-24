@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Lock, ShoppingBag } from "lucide-react";
@@ -5,8 +6,9 @@ import { useCart } from "../context/CartContext";
 import { formatPrice } from "../data/products";
 
 const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
-
 const POCHI_PHONE = import.meta.env.VITE_POCHI_PHONE || "";
+
+const SAFARICOM_GREEN = "#008C45";
 
 type ApiResponse = {
   message?: string;
@@ -51,9 +53,7 @@ async function readResponse(response: Response): Promise<ApiResponse> {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      data.message || `Request failed (${response.status}).`,
-    );
+    throw new Error(data.message || `Request failed (${response.status}).`);
   }
 
   return data;
@@ -63,9 +63,7 @@ export default function Checkout() {
   const { cart, subtotal, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [delivery, setDelivery] =
-    useState<DeliveryDetails>(initialDelivery);
-
+  const [delivery, setDelivery] = useState<DeliveryDetails>(initialDelivery);
   const [phone, setPhone] = useState("");
   const [transactionCode, setTransactionCode] = useState("");
 
@@ -81,17 +79,13 @@ export default function Checkout() {
   const [orderStatus, setOrderStatus] = useState("");
   const [paymentSubmitted, setPaymentSubmitted] = useState(false);
 
-  function updateDelivery(
-    field: keyof DeliveryDetails,
-    value: string,
-  ) {
+  function updateDelivery(field: keyof DeliveryDetails, value: string) {
     setDelivery((current) => ({
       ...current,
       [field]: value,
     }));
   }
 
-  // Check payment status after the customer submits their Pochi details.
   useEffect(() => {
     if (!orderId || !paymentSubmitted) return;
 
@@ -108,17 +102,14 @@ export default function Checkout() {
       try {
         const response = await fetch(
           `${API}/payment-status/${encodeURIComponent(orderId)}`,
-          {
-            credentials: "include",
-          },
+          { credentials: "include" },
         );
 
         const data = await readResponse(response);
 
         if (!active) return;
 
-        const currentPaymentStatus =
-          data.paymentStatus || "PENDING";
+        const currentPaymentStatus = data.paymentStatus || "PENDING";
 
         setPaymentStatus(currentPaymentStatus);
         setOrderStatus(data.orderStatus || "PENDING");
@@ -130,28 +121,19 @@ export default function Checkout() {
 
         if (currentPaymentStatus === "SUCCESSFUL") {
           continuePolling = false;
-
-          setMessage(
-            "Payment confirmed. Your order is being prepared.",
-          );
-
+          setMessage("Payment confirmed. Your order is being prepared.");
           clearCart();
 
-          navigate(
-            `/order-confirmation/${encodeURIComponent(orderId)}`,
-            { replace: true },
-          );
+          navigate(`/order-confirmation/${encodeURIComponent(orderId)}`, {
+            replace: true,
+          });
 
           return;
         }
 
         if (currentPaymentStatus === "FAILED") {
           continuePolling = false;
-
-          setMessage(
-            "Your payment could not be verified. Please contact the studio.",
-          );
-
+          setMessage("Your payment could not be verified. Please contact the studio.");
           return;
         }
       } catch (err) {
@@ -171,23 +153,17 @@ export default function Checkout() {
 
     return () => {
       active = false;
-
-      if (timer) {
-        clearTimeout(timer);
-      }
+      if (timer) clearTimeout(timer);
     };
   }, [orderId, paymentSubmitted, clearCart, navigate]);
 
-  // Create the order.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (loading || orderId || cart.length === 0) return;
 
     if (!POCHI_PHONE) {
-      setError(
-        "Pochi payment number is not configured. Please contact the studio.",
-      );
+      setError("Pochi payment number is not configured. Please contact the studio.");
       return;
     }
 
@@ -199,9 +175,7 @@ export default function Checkout() {
       const orderResponse = await fetch(`${API}/checkout`, {
         method: "POST",
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: cart.map((item) => ({
             productId: item.product.id,
@@ -216,69 +190,45 @@ export default function Checkout() {
             deliveryAddress: delivery.deliveryAddress.trim(),
             deliveryApartment: delivery.deliveryApartment.trim(),
             deliveryLandmark: delivery.deliveryLandmark.trim(),
-            deliveryInstructions:
-              delivery.deliveryInstructions.trim(),
+            deliveryInstructions: delivery.deliveryInstructions.trim(),
           },
         }),
       });
 
       const orderData = await readResponse(orderResponse);
-
-      const createdOrderId =
-        orderData.order?.id || orderData.id || "";
+      const createdOrderId = orderData.order?.id || orderData.id || "";
 
       if (!createdOrderId) {
         throw new Error("The server did not return an order ID.");
       }
 
       setOrderId(createdOrderId);
+      setOrderNumber(orderData.order?.orderNumber || orderData.orderNumber || "");
 
-      setOrderNumber(
-        orderData.order?.orderNumber ||
-          orderData.orderNumber ||
-          "",
-      );
-
-      const total =
-        orderData.order?.total ?? orderData.amount;
+      const total = orderData.order?.total ?? orderData.amount;
 
       if (total !== undefined) {
         setOrderAmount(Number(total));
       }
 
       setPaymentStatus("PENDING");
-
-      setMessage(
-        "Your order has been created. Complete your Pochi payment below.",
-      );
+      setMessage("Your order has been created. Complete your Pochi payment below.");
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Your order could not be created.",
-      );
+      setError(err instanceof Error ? err.message : "Your order could not be created.");
     } finally {
       setLoading(false);
     }
   }
 
-  // Submit the customer's Pochi transaction details.
-  async function handlePaymentSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handlePaymentSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (loading || !orderId || paymentSubmitted) return;
 
-    const cleanedCode = transactionCode
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, "");
+    const cleanedCode = transactionCode.trim().toUpperCase().replace(/\s+/g, "");
 
     if (!/^[A-Z0-9]{8,12}$/.test(cleanedCode)) {
-      setError(
-        "Enter a valid M-PESA transaction code (8–12 letters or numbers).",
-      );
+      setError("Enter a valid M-PESA transaction code (8–12 letters or numbers).");
       return;
     }
 
@@ -287,37 +237,27 @@ export default function Checkout() {
     setMessage("");
 
     try {
-      const response = await fetch(
-        `${API}/payments/pochi/submit`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            orderId,
-            phone: phone.trim(),
-            transactionCode: cleanedCode,
-          }),
-        },
-      );
+      const response = await fetch(`${API}/payments/pochi/submit`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId,
+          phone: phone.trim(),
+          transactionCode: cleanedCode,
+        }),
+      });
 
       const data = await readResponse(response);
 
       setPaymentSubmitted(true);
       setPaymentStatus("PENDING");
-
       setMessage(
         data.message ||
           "Your payment details have been submitted. Waiting for ONEFORALL verification.",
       );
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Payment details could not be submitted.",
-      );
+      setError(err instanceof Error ? err.message : "Payment details could not be submitted.");
     } finally {
       setLoading(false);
     }
@@ -329,7 +269,6 @@ export default function Checkout() {
         <ShoppingBag size={35} />
         <h1>Your bag is empty.</h1>
         <p>Explore the collection and find something considered.</p>
-
         <Link to="/shop" className="primary-button">
           Explore collection
         </Link>
@@ -341,13 +280,7 @@ export default function Checkout() {
     <main className="checkout-page">
       <div className="checkout-heading">
         <span className="eyebrow">ONEFORALL · YOUR ORDER</span>
-
-        <h1>
-          {orderId
-            ? "Complete your payment."
-            : "Complete your order."}
-        </h1>
-
+        <h1>{orderId ? "Complete your payment." : "Complete your order."}</h1>
         <p>A considered selection, prepared for your space.</p>
       </div>
 
@@ -363,16 +296,10 @@ export default function Checkout() {
               <div className="checkout-fields">
                 <label>
                   Recipient's full name
-
                   <input
                     type="text"
                     value={delivery.recipientName}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "recipientName",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("recipientName", event.target.value)}
                     placeholder="Full name"
                     maxLength={100}
                     autoComplete="name"
@@ -383,16 +310,10 @@ export default function Checkout() {
 
                 <label>
                   Recipient's contact number
-
                   <input
                     type="tel"
                     value={delivery.recipientPhone}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "recipientPhone",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("recipientPhone", event.target.value)}
                     placeholder="07XX XXX XXX"
                     autoComplete="tel"
                     required
@@ -409,16 +330,10 @@ export default function Checkout() {
               <div className="checkout-fields">
                 <label>
                   County
-
                   <input
                     type="text"
                     value={delivery.deliveryCounty}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "deliveryCounty",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("deliveryCounty", event.target.value)}
                     placeholder="e.g. Nairobi"
                     maxLength={100}
                     autoComplete="address-level1"
@@ -429,16 +344,10 @@ export default function Checkout() {
 
                 <label>
                   Town or city
-
                   <input
                     type="text"
                     value={delivery.deliveryTown}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "deliveryTown",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("deliveryTown", event.target.value)}
                     placeholder="e.g. Nairobi"
                     maxLength={100}
                     autoComplete="address-level2"
@@ -449,16 +358,10 @@ export default function Checkout() {
 
                 <label>
                   Estate or neighbourhood
-
                   <input
                     type="text"
                     value={delivery.deliveryArea}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "deliveryArea",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("deliveryArea", event.target.value)}
                     placeholder="Estate or neighbourhood"
                     maxLength={150}
                     required
@@ -468,16 +371,10 @@ export default function Checkout() {
 
                 <label>
                   Street, building or house address
-
                   <input
                     type="text"
                     value={delivery.deliveryAddress}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "deliveryAddress",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("deliveryAddress", event.target.value)}
                     placeholder="Street, building or house"
                     maxLength={250}
                     autoComplete="street-address"
@@ -488,16 +385,10 @@ export default function Checkout() {
 
                 <label>
                   Apartment, floor or unit (optional)
-
                   <input
                     type="text"
                     value={delivery.deliveryApartment}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "deliveryApartment",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("deliveryApartment", event.target.value)}
                     placeholder="Apartment or unit number"
                     maxLength={100}
                     disabled={loading}
@@ -506,16 +397,10 @@ export default function Checkout() {
 
                 <label>
                   Nearby landmark
-
                   <input
                     type="text"
                     value={delivery.deliveryLandmark}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "deliveryLandmark",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("deliveryLandmark", event.target.value)}
                     placeholder="A nearby recognisable place"
                     maxLength={200}
                     required
@@ -525,15 +410,9 @@ export default function Checkout() {
 
                 <label>
                   Additional delivery instructions (optional)
-
                   <textarea
                     value={delivery.deliveryInstructions}
-                    onChange={(event) =>
-                      updateDelivery(
-                        "deliveryInstructions",
-                        event.target.value,
-                      )
-                    }
+                    onChange={(event) => updateDelivery("deliveryInstructions", event.target.value)}
                     placeholder="Helpful directions for the delivery team"
                     maxLength={500}
                     rows={3}
@@ -544,52 +423,38 @@ export default function Checkout() {
 
               <div className="checkout-section-heading">
                 <span>03</span>
-                <h2>M-PESA payment</h2>
+                <h2>Payment method</h2>
               </div>
 
-              <div className="checkout-fields">
-                <label>
-                  Your M-PESA phone number
-
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(event) =>
-                      setPhone(event.target.value)
-                    }
-                    placeholder="07XX XXX XXX"
-                    autoComplete="tel"
-                    required
-                    disabled={loading}
-                  />
-                </label>
-              </div>
-
-              <p className="checkout-payment-note">
-                Enter the number you will use to make the Pochi
-                payment. It can be different from the recipient's
-                contact number.
-              </p>
-
-              <div className="payment-option">
-                <div className="payment-option-icon">M</div>
-
+              <div
+                className="payment-option"
+                style={{
+                  borderColor: SAFARICOM_GREEN,
+                  background: "#F0F9F3",
+                }}
+              >
+                <div
+                  className="payment-option-icon"
+                  style={{ background: SAFARICOM_GREEN, color: "#FFFFFF" }}
+                >
+                  M
+                </div>
                 <div>
                   <strong>Pochi La Biashara</strong>
                   <p>Manual M-PESA payment</p>
                 </div>
-
-                <span className="payment-selected">Selected</span>
+                <span
+                  className="payment-selected"
+                  style={{ color: SAFARICOM_GREEN }}
+                >
+                  Selected
+                </span>
               </div>
-
-              <p className="checkout-payment-note">
-                After placing your order, you will receive the
-                payment number and exact amount to pay.
-              </p>
 
               <button
                 type="submit"
                 className="checkout-submit"
+                style={{ background: SAFARICOM_GREEN, borderColor: SAFARICOM_GREEN }}
                 disabled={loading || !POCHI_PHONE}
               >
                 {loading ? "Creating order..." : "Place order"}
@@ -597,93 +462,87 @@ export default function Checkout() {
 
               {!POCHI_PHONE && (
                 <p className="checkout-payment-note">
-                  Pochi payment is not configured yet. Please
-                  contact the studio.
+                  Pochi payment is not configured yet. Please contact the studio.
                 </p>
               )}
             </form>
           ) : (
             <div className="checkout-message" role="status">
-              <h2>Complete your Pochi payment</h2>
-
-              {orderNumber && (
-                <p>
-                  <strong>Order:</strong> {orderNumber}
+              <div
+                style={{
+                  background: "#F0F9F3",
+                  border: `1px solid ${SAFARICOM_GREEN}`,
+                  borderRadius: "12px",
+                  padding: "24px",
+                  marginBottom: "24px",
+                }}
+              >
+                <p
+                  style={{
+                    color: SAFARICOM_GREEN,
+                    fontWeight: 700,
+                    margin: "0 0 8px",
+                  }}
+                >
+                  M-PESA · POCHI LA BIASHARA
                 </p>
-              )}
 
-              <div className="checkout-section-heading">
-                <span>01</span>
-                <h2>Payment details</h2>
+                <h2 style={{ margin: "0 0 20px" }}>Complete your payment</h2>
+
+                {orderNumber && (
+                  <p>
+                    <strong>Order:</strong> {orderNumber}
+                  </p>
+                )}
+
+                <p style={{ marginBottom: "6px", color: "#555" }}>
+                  PAYMENT NUMBER
+                </p>
+
+                <h2
+                  style={{
+                    color: SAFARICOM_GREEN,
+                    fontSize: "28px",
+                    margin: "0 0 20px",
+                  }}
+                >
+                  {POCHI_PHONE}
+                </h2>
+
+                <p style={{ marginBottom: "6px", color: "#555" }}>
+                  AMOUNT TO PAY
+                </p>
+
+                <h2 style={{ fontSize: "28px", margin: 0 }}>
+                  {orderAmount !== null && Number.isFinite(orderAmount)
+                    ? formatPrice(orderAmount)
+                    : "Checking order total..."}
+                </h2>
               </div>
-
-              <div className="payment-option">
-                <div>
-                  <strong>Pochi La Biashara</strong>
-                  <p>ONEFORALL payment number</p>
-                </div>
-              </div>
-
-              <p>
-                <strong>Pay to:</strong> {POCHI_PHONE}
-              </p>
-
-              <p>
-                <strong>Amount:</strong>{" "}
-                {orderAmount !== null && Number.isFinite(orderAmount)
-                  ? formatPrice(orderAmount)
-                  : "Checking order total..."}
-              </p>
-
-              <div className="checkout-section-heading">
-                <span>02</span>
-                <h2>How to pay</h2>
-              </div>
-
-              <p>
-                <strong>Using the M-PESA app:</strong>
-              </p>
-
-              <ol>
-                <li>Open the M-PESA app.</li>
-                <li>Select Pay.</li>
-                <li>Select Pochi La Biashara.</li>
-                <li>Enter the payment number shown above.</li>
-                <li>Enter the exact order amount.</li>
-                <li>Confirm the details and enter your M-PESA PIN.</li>
-              </ol>
-
-              <p>
-                <strong>Alternatively, using USSD:</strong>
-              </p>
-
-              <ol>
-                <li>Dial *334#.</li>
-                <li>Select Pochi La Biashara.</li>
-                <li>Select Send Money to Pochi La Biashara.</li>
-                <li>Enter the payment number shown above.</li>
-                <li>Enter the exact order amount.</li>
-                <li>Confirm the details and enter your PIN.</li>
-              </ol>
 
               {!paymentSubmitted ? (
                 <form onSubmit={handlePaymentSubmit}>
-                  <div className="checkout-section-heading">
-                    <span>03</span>
-                    <h2>Submit payment confirmation</h2>
-                  </div>
-
                   <div className="checkout-fields">
                     <label>
-                      M-PESA transaction code
+                      Your M-PESA phone number
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        placeholder="07XX XXX XXX"
+                        autoComplete="tel"
+                        required
+                        disabled={loading}
+                      />
+                    </label>
 
+                    <label>
+                      M-PESA transaction code
                       <input
                         type="text"
                         value={transactionCode}
                         onChange={(event) =>
-                          setTransactionCode(
-                            event.target.value.toUpperCase(),
-                          )
+                          setTransactionCode(event.target.value.toUpperCase())
                         }
                         placeholder="e.g. QWE1234567"
                         maxLength={12}
@@ -697,50 +556,39 @@ export default function Checkout() {
                   <button
                     type="submit"
                     className="checkout-submit"
+                    style={{ background: SAFARICOM_GREEN, borderColor: SAFARICOM_GREEN }}
                     disabled={loading}
                   >
-                    {loading
-                      ? "Submitting..."
-                      : "Submit payment details"}
+                    {loading ? "Submitting..." : "Submit payment"}
                   </button>
                 </form>
               ) : (
-                <>
-                  <div className="checkout-section-heading">
-                    <span>03</span>
-                    <h2>Payment verification</h2>
-                  </div>
-
+                <div
+                  style={{
+                    background: "#F0F9F3",
+                    border: `1px solid ${SAFARICOM_GREEN}`,
+                    borderRadius: "10px",
+                    padding: "18px",
+                  }}
+                >
+                  <h3 style={{ color: SAFARICOM_GREEN, marginTop: 0 }}>
+                    Payment submitted
+                  </h3>
                   <p>
-                    <strong>Payment status:</strong>{" "}
-                    {paymentStatus || "PENDING"}
+                    <strong>Payment status:</strong> {paymentStatus || "PENDING"}
                   </p>
-
                   <p>
-                    Your transaction details have been submitted.
-                    ONEFORALL will verify the payment before
-                    processing your order.
+                    Your transaction details have been submitted. ONEFORALL will verify
+                    the payment before processing your order.
                   </p>
-
                   {paymentStatus === "PENDING" && (
-                    <p>
-                      <strong>Awaiting admin verification.</strong>
-                      You can keep this page open while we check
-                      your payment.
-                    </p>
+                    <p><strong>Awaiting verification.</strong></p>
                   )}
-
                   {paymentStatus === "FAILED" && (
-                    <p>
-                      Your payment could not be verified. Please
-                      contact the studio.
-                    </p>
+                    <p>Your payment could not be verified. Please contact the studio.</p>
                   )}
-
-                  {orderStatus && (
-                    <p>Order status: {orderStatus}</p>
-                  )}
-                </>
+                  {orderStatus && <p>Order status: {orderStatus}</p>}
+                </div>
               )}
 
               {message && <p>{message}</p>}
@@ -759,37 +607,22 @@ export default function Checkout() {
 
           <p className="checkout-security">
             <Lock size={14} />
-            Payment is confirmed only after verification by
-            ONEFORALL.
+            Payment is confirmed only after verification by ONEFORALL.
           </p>
         </section>
 
         <aside className="checkout-summary">
           <span className="eyebrow">YOUR SELECTION</span>
-
           <h2>Order summary</h2>
 
           <div className="checkout-items">
             {cart.map((item) => (
-              <div
-                className="checkout-item"
-                key={item.product.id}
-              >
-                <img
-                  src={item.product.image}
-                  alt={item.product.name}
-                />
-
+              <div className="checkout-item" key={item.product.id}>
+                <img src={item.product.image} alt={item.product.name} />
                 <div className="checkout-item-info">
                   <strong>{item.product.name}</strong>
-
                   <span>Quantity: {item.quantity}</span>
-
-                  <span>
-                    {formatPrice(
-                      item.product.price * item.quantity,
-                    )}
-                  </span>
+                  <span>{formatPrice(item.product.price * item.quantity)}</span>
                 </div>
               </div>
             ))}
@@ -813,8 +646,7 @@ export default function Checkout() {
           )}
 
           <p className="checkout-summary-note">
-            Delivery fee is currently KSh 0. Final prices and
-            stock are verified by the server.
+            Delivery fee is currently KSh 0. Final prices and stock are verified by the server.
           </p>
 
           <Link to="/cart" className="checkout-back">
