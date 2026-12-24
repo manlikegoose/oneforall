@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import argon2 from "argon2";
 import { createHash, randomBytes } from "node:crypto";
@@ -26,7 +25,8 @@ router.post("/register", async (req, res, next) => {
       password.length < 8
     ) {
       return res.status(400).json({
-        message: "Enter a valid name, email and password of at least 8 characters.",
+        message:
+          "Enter a valid name, email and password of at least 8 characters.",
       });
     }
 
@@ -61,7 +61,18 @@ router.post("/register", async (req, res, next) => {
 
     req.session.userId = user.id;
 
-    return res.status(201).json({ user });
+    req.session.save((error) => {
+      if (error) {
+        console.error("Registration session save error:", error);
+
+        return res.status(500).json({
+          message:
+            "Account created, but unable to start your session. Please sign in.",
+        });
+      }
+
+      return res.status(201).json({ user });
+    });
   } catch (error) {
     next(error);
   }
@@ -72,10 +83,7 @@ router.post("/login", async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    if (
-      typeof email !== "string" ||
-      typeof password !== "string"
-    ) {
+    if (typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({
         message: "Email and password are required.",
       });
@@ -91,10 +99,7 @@ router.post("/login", async (req, res, next) => {
       });
     }
 
-    const validPassword = await argon2.verify(
-      user.passwordHash,
-      password
-    );
+    const validPassword = await argon2.verify(user.passwordHash, password);
 
     if (!validPassword) {
       return res.status(401).json({
@@ -108,16 +113,25 @@ router.post("/login", async (req, res, next) => {
           message: "Unable to start your session.",
         });
       }
-
       req.session.userId = user.id;
 
-      return res.json({
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        },
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error("Login session save error:", saveError);
+
+          return res.status(500).json({
+            message: "Unable to save your login session. Please try again.",
+          });
+        }
+
+        return res.json({
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+          },
+        });
       });
     });
   } catch (error) {
@@ -131,7 +145,8 @@ router.post("/forgot-password", async (req, res, next) => {
     // Email delivery must be configured before production use.
     if (process.env.NODE_ENV === "production") {
       return res.status(503).json({
-        message: "Password recovery is not configured yet. Please contact support.",
+        message:
+          "Password recovery is not configured yet. Please contact support.",
       });
     }
 
@@ -185,8 +200,7 @@ router.post("/forgot-password", async (req, res, next) => {
         process.env.CLIENT_URL ||
         "http://localhost:5173";
 
-      const developmentResetUrl =
-        `${frontendUrl.replace(/\/$/, "")}/reset-password?token=${rawToken}`;
+      const developmentResetUrl = `${frontendUrl.replace(/\/$/, "")}/reset-password?token=${rawToken}`;
 
       return res.json({
         message: responseMessage,
@@ -212,7 +226,8 @@ router.post("/reset-password", async (req, res, next) => {
       password.length < 8
     ) {
       return res.status(400).json({
-        message: "Provide a valid reset link and a password of at least 8 characters.",
+        message:
+          "Provide a valid reset link and a password of at least 8 characters.",
       });
     }
 
@@ -233,7 +248,8 @@ router.post("/reset-password", async (req, res, next) => {
 
     if (!resetRecord) {
       return res.status(400).json({
-        message: "This reset link is invalid or has expired. Request a new one.",
+        message:
+          "This reset link is invalid or has expired. Request a new one.",
       });
     }
 
