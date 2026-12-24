@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 import {
   OrderStatus,
@@ -45,13 +46,12 @@ router.get("/", async (_req, res, next) => {
   }
 });
 
-// Verify a manually submitted Pochi payment
+// Manually verify or reject a submitted Pochi payment
 router.patch(
   "/:orderId/payments/:paymentId/verify",
   async (req, res) => {
     try {
       const { orderId, paymentId } = req.params;
-
       const { decision } = req.body as {
         decision?: string;
       };
@@ -82,10 +82,7 @@ router.patch(
           return { error: "NOT_FOUND" as const };
         }
 
-        if (
-          !payment.providerReference ||
-          !payment.payerPhone
-        ) {
+        if (!payment.providerReference || !payment.payerPhone) {
           return { error: "NOT_SUBMITTED" as const };
         }
 
@@ -114,14 +111,10 @@ router.patch(
         }
 
         const verifiedPayment = await tx.payment.findUnique({
-          where: {
-            id: payment.id,
-          },
+          where: { id: payment.id },
         });
 
-        return {
-          payment: verifiedPayment,
-        };
+        return { payment: verifiedPayment };
       });
 
       if ("error" in result) {
@@ -133,16 +126,12 @@ router.patch(
             message = "Pochi payment not found.";
             statusCode = 404;
             break;
-
           case "NOT_SUBMITTED":
-            message =
-              "The customer has not submitted payment details.";
+            message = "The customer has not submitted payment details.";
             break;
-
           case "ALREADY_REVIEWED":
             message = "This payment has already been reviewed.";
             break;
-
           case "ORDER_CHANGED":
             message = "This order is no longer pending.";
             break;
@@ -238,11 +227,9 @@ router.patch("/:id/status", async (req, res, next) => {
           };
         }
 
-        const payments = existingOrder.payments;
-
         const paymentStarted =
-          payments.length === 0 ||
-          payments.some(
+          existingOrder.payments.length === 0 ||
+          existingOrder.payments.some(
             (payment) =>
               payment.status !== "PENDING" ||
               payment.providerReference !== null ||
@@ -258,7 +245,6 @@ router.patch("/:id/status", async (req, res, next) => {
           };
         }
 
-        // Claim cancellation before restoring stock.
         const updated = await tx.order.updateMany({
           where: {
             id: existingOrder.id,
@@ -311,7 +297,60 @@ router.patch("/:id/status", async (req, res, next) => {
         return { order };
       }
 
-      // Only successfully paid orders can enter fulfilment.
+      // When admin selects CONFIRMED, their action represents
+      // manual verification of a submitted Pochi transaction.
+      if (status === "CONFIRMED") {
+        const hasSuccessfulPayment =
+          existingOrder.payments.some(
+            (payment) => payment.status === "SUCCESSFUL",
+          );
+
+        if (!hasSuccessfulPayment) {
+          const submittedPochiPayments =
+            existingOrder.payments.filter(
+              (payment) =>
+                payment.provider === "POCHI" &&
+                payment.status === "PENDING" &&
+                Boolean(payment.providerReference) &&
+                Boolean(payment.payerPhone),
+            );
+
+          if (submittedPochiPayments.length !== 1) {
+            return {
+              error: "CONFLICT" as const,
+              message:
+                "A submitted Pochi payment is required. Check the transaction details before confirming this order.",
+            };
+          }
+
+          const pochiPayment = submittedPochiPayments[0];
+
+          // Mark payment successful as part of the same transaction.
+          const paymentUpdated = await tx.payment.updateMany({
+            where: {
+              id: pochiPayment.id,
+              orderId: existingOrder.id,
+              provider: "POCHI",
+              status: "PENDING",
+              providerReference: pochiPayment.providerReference,
+              payerPhone: pochiPayment.payerPhone,
+            },
+            data: {
+              status: "SUCCESSFUL",
+            },
+          });
+
+          if (paymentUpdated.count !== 1) {
+            return {
+              error: "CONFLICT" as const,
+              message:
+                "The payment was changed by another request. Refresh and check again.",
+            };
+          }
+        }
+      }
+
+      // All fulfilment statuses require a successful payment.
       if (
         status === "CONFIRMED" ||
         status === "PROCESSING" ||
@@ -321,13 +360,21 @@ router.patch("/:id/status", async (req, res, next) => {
         const hasSuccessfulPayment =
           existingOrder.payments.some(
             (payment) => payment.status === "SUCCESSFUL",
+          ) ||
+          status === "CONFIRMED" &&
+          existingOrder.payments.some(
+            (payment) =>
+              payment.provider === "POCHI" &&
+              payment.status === "PENDING" &&
+              Boolean(payment.providerReference) &&
+              Boolean(payment.payerPhone),
           );
 
         if (!hasSuccessfulPayment) {
           return {
             error: "CONFLICT" as const,
             message:
-              "Payment must be confirmed before this order can enter fulfilment.",
+              "Payment must be verified before this order can enter fulfilment.",
           };
         }
       }
@@ -348,7 +395,6 @@ router.patch("/:id/status", async (req, res, next) => {
         };
       }
 
-      // Protect against concurrent admin changes.
       const updated = await tx.order.updateMany({
         where: {
           id: existingOrder.id,
