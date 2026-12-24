@@ -227,7 +227,7 @@ router.post("/", async (req: Request, res: Response) => {
           payments: {
             create: {
               amount: total,
-              provider: "MPESA",
+              provider: "POCHI",
               status: "PENDING",
             },
           },

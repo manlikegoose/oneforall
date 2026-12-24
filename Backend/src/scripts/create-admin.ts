@@ -9,15 +9,6 @@ async function createAdmin() {
   try {
     console.log("\nONEFORALL — Administrator Setup\n");
 
-    const existingAdmin = await prisma.user.findFirst({
-      where: { role: "ADMIN" },
-      select: { id: true },
-    });
-
-    if (existingAdmin) {
-      console.log("An administrator account already exists.");
-      return;
-    }
 
     const email = (
       await input({

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/admin/orders`;
@@ -61,6 +60,18 @@ function money(value: number | string | undefined) {
   return `KSh ${Number(value ?? 0).toLocaleString()}`;
 }
 
+async function readResponse(response: Response) {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || `Request failed (${response.status}).`,
+    );
+  }
+
+  return data;
+}
+
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,16 +87,14 @@ export default function AdminOrders() {
         credentials: "include",
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to load orders.");
-      }
+      const data = await readResponse(response);
 
       setOrders(data.orders ?? []);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong.",
+        err instanceof Error
+          ? err.message
+          : "Unable to load orders.",
       );
     } finally {
       setLoading(false);
@@ -96,6 +105,7 @@ export default function AdminOrders() {
     loadOrders();
   }, []);
 
+  // Update order fulfilment status
   async function updateStatus(id: string, status: string) {
     setUpdating(id);
     setError("");
@@ -104,24 +114,66 @@ export default function AdminOrders() {
       const response = await fetch(`${API}/${id}/status`, {
         method: "PATCH",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ status }),
       });
 
-      const data = await response.json();
+      await readResponse(response);
 
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to update order.");
-      }
-
-      setOrders((current) =>
-        current.map((order) =>
-          order.id === id ? { ...order, status } : order,
-        ),
-      );
+      await loadOrders();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to update order.",
+        err instanceof Error
+          ? err.message
+          : "Unable to update order.",
+      );
+    } finally {
+      setUpdating("");
+    }
+  }
+
+  // Verify or reject a customer's Pochi payment
+  async function verifyPochiPayment(
+    orderId: string,
+    paymentId: string,
+    decision: "SUCCESSFUL" | "FAILED",
+  ) {
+    const actionKey = `payment-${paymentId}`;
+
+    const confirmed = window.confirm(
+      decision === "SUCCESSFUL"
+        ? "Have you checked the owner's Pochi account and confirmed the transaction and exact amount?"
+        : "Are you sure you want to mark this Pochi payment as unsuccessful?",
+    );
+
+    if (!confirmed) return;
+
+    setUpdating(actionKey);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${API}/${encodeURIComponent(orderId)}/payments/${encodeURIComponent(paymentId)}/verify`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ decision }),
+        },
+      );
+
+      await readResponse(response);
+
+      await loadOrders();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to verify payment.",
       );
     } finally {
       setUpdating("");
@@ -132,8 +184,12 @@ export default function AdminOrders() {
     <section className="admin-content">
       <div className="admin-page-heading">
         <div>
-          <p className="admin-eyebrow">ONEFORALL · COMMERCE</p>
+          <p className="admin-eyebrow">
+            ONEFORALL · COMMERCE
+          </p>
+
           <h1>Orders</h1>
+
           <p>Manage customer orders and fulfilment.</p>
         </div>
 
@@ -146,7 +202,11 @@ export default function AdminOrders() {
         </button>
       </div>
 
-      {error && <p className="admin-error">{error}</p>}
+      {error && (
+        <p className="admin-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <p>Loading orders...</p>
@@ -157,14 +217,23 @@ export default function AdminOrders() {
       ) : (
         <div className="admin-panel admin-orders-list">
           {orders.map((order) => (
-            <article className="admin-order-card" key={order.id}>
+            <article
+              className="admin-order-card"
+              key={order.id}
+            >
               <div className="admin-order-top">
                 <div>
                   <p className="admin-eyebrow">
-                    ORDER #{order.orderNumber || order.id.slice(-8)}
+                    ORDER #
+                    {order.orderNumber || order.id.slice(-8)}
                   </p>
+
                   <h3>{order.user?.name || "Customer"}</h3>
-                  <p>{order.user?.email || "No email available"}</p>
+
+                  <p>
+                    {order.user?.email || "No email available"}
+                  </p>
+
                   <p>
                     {new Date(order.createdAt).toLocaleString()}
                   </p>
@@ -178,10 +247,11 @@ export default function AdminOrders() {
 
               <div className="admin-order-items">
                 <strong>Ordered items</strong>
+
                 {order.items.map((item) => (
                   <p key={item.id}>
-                    {item.product?.name || item.name || "Product"} ·
-                    Quantity: {item.quantity}
+                    {item.product?.name || item.name || "Product"}{" "}
+                    · Quantity: {item.quantity}
                   </p>
                 ))}
               </div>
@@ -192,32 +262,127 @@ export default function AdminOrders() {
                 {order.payments.length === 0 ? (
                   <p>No payment recorded.</p>
                 ) : (
-                  order.payments.map((payment) => (
-                    <div key={payment.id}>
-                      <p>
-                        {payment.provider || payment.method || "Payment"} ·
-                        {" "}{payment.status} · {money(payment.amount)}
-                      </p>
+                  order.payments.map((payment) => {
+                    const isPochi =
+                      payment.provider === "POCHI";
 
-                      {payment.payerPhone && (
-                        <p>
-                          M-Pesa phone: {payment.payerPhone}
-                        </p>
-                      )}
+                    const hasSubmittedDetails =
+                      Boolean(
+                        payment.providerReference &&
+                        payment.payerPhone,
+                      );
 
-                      {payment.providerReference && (
-                        <p>
-                          Provider reference: {payment.providerReference}
-                        </p>
-                      )}
+                    const isPending =
+                      payment.status === "PENDING";
 
-                      {payment.checkoutRequestId && (
+                    const isUpdating =
+                      updating === `payment-${payment.id}`;
+
+                    return (
+                      <div key={payment.id}>
                         <p>
-                          Checkout request: {payment.checkoutRequestId}
+                          <strong>
+                            {payment.provider ||
+                              payment.method ||
+                              "Payment"}
+                          </strong>{" "}
+                          · {payment.status} ·{" "}
+                          {money(payment.amount)}
                         </p>
-                      )}
-                    </div>
-                  ))
+
+                        {payment.payerPhone && (
+                          <p>
+                            M-PESA phone: {payment.payerPhone}
+                          </p>
+                        )}
+
+                        {payment.providerReference && (
+                          <p>
+                            Transaction reference:{" "}
+                            {payment.providerReference}
+                          </p>
+                        )}
+
+                        {payment.checkoutRequestId && (
+                          <p>
+                            STK checkout request:{" "}
+                            {payment.checkoutRequestId}
+                          </p>
+                        )}
+
+                        {isPochi && isPending && (
+                          <>
+                            {hasSubmittedDetails ? (
+                              <div className="admin-order-actions">
+                                <p>
+                                  <strong>
+                                    Customer has submitted payment
+                                    details. Verify against the
+                                    owner's Pochi account.
+                                  </strong>
+                                </p>
+
+                                <button
+                                  type="button"
+                                  className="admin-button"
+                                  disabled={
+                                    Boolean(updating)
+                                  }
+                                  onClick={() =>
+                                    verifyPochiPayment(
+                                      order.id,
+                                      payment.id,
+                                      "SUCCESSFUL",
+                                    )
+                                  }
+                                >
+                                  {isUpdating
+                                    ? "Processing..."
+                                    : "Verify payment"}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="admin-button"
+                                  disabled={
+                                    Boolean(updating)
+                                  }
+                                  onClick={() =>
+                                    verifyPochiPayment(
+                                      order.id,
+                                      payment.id,
+                                      "FAILED",
+                                    )
+                                  }
+                                >
+                                  Reject payment
+                                </button>
+                              </div>
+                            ) : (
+                              <p>
+                                Awaiting customer's Pochi payment
+                                    details.
+                              </p>
+                            )}
+                          </>
+                        )}
+
+                        {isPochi &&
+                          payment.status === "SUCCESSFUL" && (
+                            <p>
+                              Payment successfully verified.
+                            </p>
+                          )}
+
+                        {isPochi &&
+                          payment.status === "FAILED" && (
+                            <p>
+                              Payment marked as unsuccessful.
+                            </p>
+                          )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
 
@@ -225,35 +390,51 @@ export default function AdminOrders() {
                 <strong>Delivery details</strong>
 
                 <p>
-                  Recipient: {order.recipientName || "Not provided"}
+                  Recipient:{" "}
+                  {order.recipientName || "Not provided"}
                 </p>
+
                 <p>
-                  Contact: {order.recipientPhone || "Not provided"}
+                  Contact:{" "}
+                  {order.recipientPhone || "Not provided"}
                 </p>
+
                 <p>
-                  County: {order.deliveryCounty || "Not provided"}
+                  County:{" "}
+                  {order.deliveryCounty || "Not provided"}
                 </p>
+
                 <p>
-                  Town: {order.deliveryTown || "Not provided"}
+                  Town:{" "}
+                  {order.deliveryTown || "Not provided"}
                 </p>
+
                 <p>
-                  Estate / Area: {order.deliveryArea || "Not provided"}
+                  Estate / Area:{" "}
+                  {order.deliveryArea || "Not provided"}
                 </p>
+
                 <p>
-                  Address: {order.deliveryAddress || "Not provided"}
+                  Address:{" "}
+                  {order.deliveryAddress || "Not provided"}
                 </p>
 
                 {order.deliveryApartment && (
-                  <p>Apartment / Unit: {order.deliveryApartment}</p>
+                  <p>
+                    Apartment / Unit:{" "}
+                    {order.deliveryApartment}
+                  </p>
                 )}
 
                 <p>
-                  Landmark: {order.deliveryLandmark || "Not provided"}
+                  Landmark:{" "}
+                  {order.deliveryLandmark || "Not provided"}
                 </p>
 
                 {order.deliveryInstructions && (
                   <p>
-                    Delivery instructions: {order.deliveryInstructions}
+                    Delivery instructions:{" "}
+                    {order.deliveryInstructions}
                   </p>
                 )}
               </div>
@@ -267,11 +448,18 @@ export default function AdminOrders() {
               <div className="admin-order-actions">
                 <label>
                   Order status
+
                   <select
                     value={order.status}
-                    disabled={updating === order.id}
+                    disabled={
+                      updating === order.id ||
+                      Boolean(updating)
+                    }
                     onChange={(event) =>
-                      updateStatus(order.id, event.target.value)
+                      updateStatus(
+                        order.id,
+                        event.target.value,
+                      )
                     }
                   >
                     {statuses.map((status) => (
@@ -282,7 +470,9 @@ export default function AdminOrders() {
                   </select>
                 </label>
 
-                {updating === order.id && <span>Saving...</span>}
+                {updating === order.id && (
+                  <span>Saving...</span>
+                )}
               </div>
             </article>
           ))}

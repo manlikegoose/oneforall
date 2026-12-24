@@ -1,8 +1,11 @@
-
 import { Router } from "express";
+import {
+  OrderStatus,
+  PaymentStatus,
+} from "@prisma/client";
+
 import { requireAdmin } from "../middleware/auth.js";
 import { prisma } from "../lib/prisma.js";
-import { OrderStatus } from "@prisma/client";
 
 const router = Router();
 
@@ -31,7 +34,9 @@ router.get("/", async (_req, res, next) => {
           },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: {
+        createdAt: "desc",
+      },
     });
 
     res.json({ orders });
@@ -39,6 +44,130 @@ router.get("/", async (_req, res, next) => {
     next(error);
   }
 });
+
+// Verify a manually submitted Pochi payment
+router.patch(
+  "/:orderId/payments/:paymentId/verify",
+  async (req, res) => {
+    try {
+      const { orderId, paymentId } = req.params;
+
+      const { decision } = req.body as {
+        decision?: string;
+      };
+
+      if (
+        decision !== "SUCCESSFUL" &&
+        decision !== "FAILED"
+      ) {
+        res.status(400).json({
+          message: "Decision must be SUCCESSFUL or FAILED.",
+        });
+        return;
+      }
+
+      const result = await prisma.$transaction(async (tx) => {
+        const payment = await tx.payment.findFirst({
+          where: {
+            id: paymentId,
+            orderId,
+            provider: "POCHI",
+          },
+          include: {
+            order: true,
+          },
+        });
+
+        if (!payment) {
+          return { error: "NOT_FOUND" as const };
+        }
+
+        if (
+          !payment.providerReference ||
+          !payment.payerPhone
+        ) {
+          return { error: "NOT_SUBMITTED" as const };
+        }
+
+        if (payment.status !== "PENDING") {
+          return { error: "ALREADY_REVIEWED" as const };
+        }
+
+        if (payment.order.status !== "PENDING") {
+          return { error: "ORDER_CHANGED" as const };
+        }
+
+        const updated = await tx.payment.updateMany({
+          where: {
+            id: payment.id,
+            status: "PENDING",
+            provider: "POCHI",
+            providerReference: payment.providerReference,
+          },
+          data: {
+            status: decision as PaymentStatus,
+          },
+        });
+
+        if (updated.count !== 1) {
+          return { error: "ALREADY_REVIEWED" as const };
+        }
+
+        const verifiedPayment = await tx.payment.findUnique({
+          where: {
+            id: payment.id,
+          },
+        });
+
+        return {
+          payment: verifiedPayment,
+        };
+      });
+
+      if ("error" in result) {
+        let message = "Unable to verify payment.";
+        let statusCode = 409;
+
+        switch (result.error) {
+          case "NOT_FOUND":
+            message = "Pochi payment not found.";
+            statusCode = 404;
+            break;
+
+          case "NOT_SUBMITTED":
+            message =
+              "The customer has not submitted payment details.";
+            break;
+
+          case "ALREADY_REVIEWED":
+            message = "This payment has already been reviewed.";
+            break;
+
+          case "ORDER_CHANGED":
+            message = "This order is no longer pending.";
+            break;
+        }
+
+        res.status(statusCode).json({ message });
+        return;
+      }
+
+      res.json({
+        message:
+          decision === "SUCCESSFUL"
+            ? "Payment verified successfully."
+            : "Payment marked as unsuccessful.",
+        payment: result.payment,
+      });
+    } catch (error) {
+      console.error("Pochi verification error:", error);
+
+      res.status(500).json({
+        message: "Unable to verify payment.",
+      });
+    }
+  },
+);
 
 // Update order status
 router.patch("/:id/status", async (req, res, next) => {
@@ -58,13 +187,17 @@ router.patch("/:id/status", async (req, res, next) => {
       typeof status !== "string" ||
       !allowedStatuses.includes(status)
     ) {
-      res.status(400).json({ message: "Invalid order status." });
+      res.status(400).json({
+        message: "Invalid order status.",
+      });
       return;
     }
 
     const result = await prisma.$transaction(async (tx) => {
       const existingOrder = await tx.order.findUnique({
-        where: { id: req.params.id },
+        where: {
+          id: req.params.id,
+        },
         include: {
           items: true,
           payments: true,
@@ -73,7 +206,7 @@ router.patch("/:id/status", async (req, res, next) => {
 
       if (!existingOrder) {
         return {
-          error: "NOT_FOUND",
+          error: "NOT_FOUND" as const,
           message: "Order not found.",
         };
       }
@@ -90,41 +223,42 @@ router.patch("/:id/status", async (req, res, next) => {
         existingOrder.status === "DELIVERED"
       ) {
         return {
-          error: "CONFLICT",
+          error: "CONFLICT" as const,
           message: "This order can no longer be changed.",
         };
       }
 
-      // Cancellation is only permitted before an M-Pesa
-      // payment request has been initiated.
+      // Cancel only before either payment method has been initiated.
       if (status === "CANCELLED") {
         if (existingOrder.status !== "PENDING") {
           return {
-            error: "CONFLICT",
+            error: "CONFLICT" as const,
             message:
               "Only pending orders can be cancelled through this action.",
           };
         }
 
-        const payment = existingOrder.payments.find(
-          (item) => item.provider === "MPESA",
-        );
+        const payments = existingOrder.payments;
 
-        if (
-          !payment ||
-          payment.status !== "PENDING" ||
-          payment.stkRequestedAt !== null ||
-          payment.checkoutRequestId !== null
-        ) {
+        const paymentStarted =
+          payments.length === 0 ||
+          payments.some(
+            (payment) =>
+              payment.status !== "PENDING" ||
+              payment.providerReference !== null ||
+              payment.stkRequestedAt !== null ||
+              payment.checkoutRequestId !== null,
+          );
+
+        if (paymentStarted) {
           return {
-            error: "CONFLICT",
+            error: "CONFLICT" as const,
             message:
               "This order has an active or completed payment process. It cannot be cancelled here.",
           };
         }
 
-        // Claim the cancellation first. Only the request that
-        // successfully changes PENDING to CANCELLED restores stock.
+        // Claim cancellation before restoring stock.
         const updated = await tx.order.updateMany({
           where: {
             id: existingOrder.id,
@@ -137,16 +271,18 @@ router.patch("/:id/status", async (req, res, next) => {
 
         if (updated.count !== 1) {
           return {
-            error: "CONFLICT",
+            error: "CONFLICT" as const,
             message:
               "The order was changed by another request. Refresh and try again.",
           };
         }
 
-        // Restore each product's reserved stock exactly once.
+        // Restore reserved stock exactly once.
         for (const item of existingOrder.items) {
           await tx.product.update({
-            where: { id: item.productId },
+            where: {
+              id: item.productId,
+            },
             data: {
               stock: {
                 increment: item.quantity,
@@ -156,7 +292,9 @@ router.patch("/:id/status", async (req, res, next) => {
         }
 
         const order = await tx.order.findUnique({
-          where: { id: existingOrder.id },
+          where: {
+            id: existingOrder.id,
+          },
           include: {
             items: true,
             payments: true,
@@ -187,7 +325,7 @@ router.patch("/:id/status", async (req, res, next) => {
 
         if (!hasSuccessfulPayment) {
           return {
-            error: "CONFLICT",
+            error: "CONFLICT" as const,
             message:
               "Payment must be confirmed before this order can enter fulfilment.",
           };
@@ -204,31 +342,35 @@ router.patch("/:id/status", async (req, res, next) => {
 
       if (nextStatus[existingOrder.status] !== status) {
         return {
-          error: "CONFLICT",
+          error: "CONFLICT" as const,
           message:
             `Invalid status transition from ${existingOrder.status} to ${status}.`,
         };
       }
 
-      // Conditional update protects against concurrent admin changes.
+      // Protect against concurrent admin changes.
       const updated = await tx.order.updateMany({
         where: {
           id: existingOrder.id,
           status: existingOrder.status,
         },
-        data: { status: status as OrderStatus },
+        data: {
+          status: status as OrderStatus,
+        },
       });
 
       if (updated.count !== 1) {
         return {
-          error: "CONFLICT",
+          error: "CONFLICT" as const,
           message:
             "The order was changed by another request. Refresh and try again.",
         };
       }
 
       const order = await tx.order.findUnique({
-        where: { id: existingOrder.id },
+        where: {
+          id: existingOrder.id,
+        },
         include: {
           items: true,
           payments: true,
@@ -246,12 +388,12 @@ router.patch("/:id/status", async (req, res, next) => {
     });
 
     if ("error" in result) {
-      const statusCode =
-        result.error === "NOT_FOUND" ? 404 : 409;
-
-      res.status(statusCode).json({
+      res.status(
+        result.error === "NOT_FOUND" ? 404 : 409,
+      ).json({
         message: result.message,
       });
+
       return;
     }
 

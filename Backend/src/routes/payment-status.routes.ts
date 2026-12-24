@@ -1,4 +1,3 @@
-
 import { Router, type Request, type Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -36,7 +35,7 @@ router.get("/:orderId", async (req: Request, res: Response) => {
         total: true,
         payments: {
           where: {
-            provider: "MPESA",
+            provider: "POCHI",
           },
           orderBy: {
             createdAt: "desc",
@@ -46,6 +45,8 @@ router.get("/:orderId", async (req: Request, res: Response) => {
             status: true,
             amount: true,
             createdAt: true,
+            providerReference: true,
+            payerPhone: true,
           },
         },
       },
@@ -65,6 +66,7 @@ router.get("/:orderId", async (req: Request, res: Response) => {
       orderStatus: order.status,
       paymentStatus: payment?.status ?? "PENDING",
       amount: payment?.amount.toString() ?? order.total.toString(),
+      submitted: Boolean(payment?.providerReference),
     });
   } catch (error) {
     console.error("Payment status error:", error);
@@ -76,4 +78,3 @@ router.get("/:orderId", async (req: Request, res: Response) => {
 });
 
 export default router;
-
